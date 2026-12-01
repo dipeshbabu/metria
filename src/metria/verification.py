@@ -462,10 +462,30 @@ def verify_recipe(
     output_dir: str | Path = "verification",
     *,
     capability_checks: CapabilityCheckRegistry | None = None,
+    baseline: str | Path | None = None,
+    fresh_if_ineligible: bool = False,
 ) -> VerificationResult:
-    """Validate one qualified profile and retain its reference/candidate evidence."""
+    """Validate one qualified profile and retain its reference/candidate evidence.
+
+    With ``baseline``, an eligible stored reference replaces the reference run.
+    """
     resolve_capability_checks(capability_checks)
     route = _verification_route(recipe)
+    reuse = None
+    if baseline is not None:
+        if route.isolated:
+            raise ValueError(
+                "baseline reuse is not yet supported for isolated native vLLM "
+                "profiles; run a fresh paired verification"
+            )
+        from .baseline_reuse import prepare_reuse
+
+        reuse = prepare_reuse(
+            baseline,
+            recipe,
+            hardware=capture_hardware_fingerprint().to_mapping(),
+            fresh_if_ineligible=fresh_if_ineligible,
+        )
     if (
         route.isolated or route.run_executor is not None
     ) and capability_checks is not None:
@@ -477,8 +497,30 @@ def verify_recipe(
 
         return verify_isolated(recipe, output_dir, route)
     return _verify_with_profile(
-        recipe, output_dir, route, capability_checks=capability_checks
+        recipe, output_dir, route, capability_checks=capability_checks, reuse=reuse
     )
+
+
+def _executor(
+    route: VerificationRoute,
+    reuse: tuple[RunRecord | None, Mapping[str, Any]] | None,
+) -> Any:
+    if reuse is None or reuse[0] is None:
+        return route.run_executor
+    from .baseline_reuse import reuse_executor
+    from .study_execution import execute_run
+
+    return reuse_executor(route.run_executor or execute_run, reuse[0])
+
+
+def _annotate_baseline(
+    manifest: dict[str, Any],
+    reuse: tuple[RunRecord | None, Mapping[str, Any]] | None,
+) -> None:
+    if reuse is not None:
+        from .baseline_reuse import annotate
+
+        annotate(manifest, reuse[1])
 
 
 def _verify_with_profile(
@@ -489,6 +531,7 @@ def _verify_with_profile(
     reserved_output: bool = False,
     defer_result: bool = False,
     capability_checks: CapabilityCheckRegistry | None = None,
+    reuse: tuple[RunRecord | None, Mapping[str, Any]] | None = None,
 ) -> VerificationResult:
     """Execute the first local CPU verifier and persist each run immediately.
 
@@ -537,7 +580,7 @@ def _verify_with_profile(
             analyses=analyses,
             record_sink=save_record,
             capability_checks=capability_checks,
-            _run_executor=route.run_executor,
+            _run_executor=_executor(route, reuse),
         )
         comparison = execution.comparisons[0].report
         outcomes = execution.comparisons[0].analyses
@@ -683,6 +726,7 @@ def _verify_with_profile(
     }
     if policy_result is not None:
         manifest["policy"] = policy_result.to_data()
+    _annotate_baseline(manifest, reuse)
     if defer_result:
         _write_atomic(
             output / "worker-result.json",
