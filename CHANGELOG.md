@@ -5,6 +5,16 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- `metria verify --baseline DIR` reuses an eligible stored reference instead
+  of running it (#240 step 2); the candidate always runs fresh. Reuse needs
+  behavior and quality eligibility. Without timing eligibility the
+  performance comparison is withheld and timing, serving or memory policy
+  criteria refuse the baseline. Ineligible baselines are errors unless
+  `--fresh-if-ineligible` runs a fresh paired verification; tampered ones
+  always fail. The manifest, report and reused record's
+  `provenance.baseline` identify the baseline. Isolated native vLLM profiles
+  do not support reuse yet. `baseline check` now also flags a changed study
+  name.
 - Add `metria baseline capture|validate|inspect|check` (#240 step 1).
   Capture copies a completed verification bundle and its exact recipe into a
   local store under a content-addressed ID, with a receipt binding file
