@@ -51,6 +51,7 @@ def render_verification(
             lines.append(f"    {gap}")
     if "lifecycle" in manifest:
         lines.append(f"  Lifecycle: {manifest['lifecycle']['status']}")
+    lines.extend(_baseline_lines(manifest.get("baseline")))
     for control in manifest.get("controls", ()):
         lines.append(f"  {control['dimension']}: {control['status']}")
     lines.extend(
@@ -162,6 +163,23 @@ def render_verification(
         )
     lines.append("")
     return "\n".join(lines)
+
+
+def _baseline_lines(baseline: Any) -> list[str]:
+    if not baseline:
+        return []
+    if not baseline["used"]:
+        return [
+            f"  Baseline {baseline['baseline_id'][:12]} not used; ran a fresh "
+            f"paired verification: {baseline['reason']}"
+        ]
+    lines = [
+        f"  Reference reused from baseline {baseline['baseline_id'][:12]} "
+        f"(expires {baseline['expires_at']}) for: {', '.join(baseline['reused_for'])}"
+    ]
+    for family, reasons in sorted(baseline["reasons"].items()):
+        lines.append(f"    {family} not reused: {'; '.join(reasons)}")
+    return lines
 
 
 def _render_performance(manifest: Mapping[str, Any]) -> list[str]:

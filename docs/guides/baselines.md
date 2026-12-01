@@ -1,10 +1,8 @@
 # Reference baselines
 
-!!! note "Unreleased, staged"
-    `metria baseline` is on `main` and ships in the next release after 0.1.7.
-    This first step stores baselines and decides eligibility. `metria verify`
-    still runs both sides; reusing a stored reference in place of a fresh run
-    comes in a later step.
+!!! note "Unreleased"
+    `metria baseline` and `metria verify --baseline` are on `main` and ship in
+    the next release after 0.1.7.
 
 A paired verification runs the reference and the candidate together. When you
 check many candidates against the same reference, rerunning the reference every
@@ -94,3 +92,32 @@ paired run. Invalid or tampered baselines exit 2. Add `--json` for a
 A baseline says only that its reference evidence was produced under these
 controls. Capturing one does not approve a candidate, and a candidate passing
 against it does not promote that candidate to a new baseline.
+
+## Verify against a baseline
+
+```bash
+metria verify new-study.json --output verification --baseline baselines/<id>
+```
+
+When behavior and quality are eligible, the stored reference record replaces
+the reference run; the candidate always runs fresh. The reused record keeps its
+original verification provenance under `provenance.baseline`, and
+`verification.json` gains a `baseline` section naming the baseline, its expiry,
+the families reused and those that need a fresh paired run. The report says the
+reference was reused.
+
+If timing is not eligible, the cold-process performance comparison is withheld
+as unavailable, and a policy with `performance.*`, `serving.*` or `memory.*`
+criteria refuses the baseline, so a reused reference can never make a latency
+criterion pass.
+
+An ineligible baseline is an error (exit code 2) listing the reasons. Add
+`--fresh-if-ineligible` to run a fresh paired verification instead; the
+manifest then records that the baseline was not used and why. A tampered or
+invalid baseline is always an error, even with that flag.
+
+Reuse is not yet available for the isolated native vLLM profiles (prefix
+caching, serving, FP8 KV cache and parallelism); verify those with fresh paired
+runs. For endpoints, a reused reference describes the reference deployment as
+it was when the baseline was captured, including any collector evidence. Its
+expiry bounds how long you rely on that.
