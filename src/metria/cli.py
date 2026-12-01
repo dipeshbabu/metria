@@ -122,6 +122,16 @@ def _parser() -> argparse.ArgumentParser:
         dest="json_output",
         help="emit the verification manifest as JSON",
     )
+    verify.add_argument(
+        "--baseline",
+        type=Path,
+        help="reuse an eligible stored reference baseline instead of running it",
+    )
+    verify.add_argument(
+        "--fresh-if-ineligible",
+        action="store_true",
+        help="with --baseline, run a fresh paired verification when it is not eligible",
+    )
     return parser
 
 
@@ -750,7 +760,12 @@ def _verification_error(
 def _verify_command(args: argparse.Namespace, out: TextIO, err: TextIO) -> int:
     recipe = _load(args.path)
     try:
-        result = verify_recipe(recipe, args.output)
+        result = verify_recipe(
+            recipe,
+            args.output,
+            baseline=args.baseline,
+            fresh_if_ineligible=args.fresh_if_ineligible,
+        )
     except OSError as exc:
         return _verification_error(
             exc, "EXECUTION_FAILED", 5, args.json_output, out, err

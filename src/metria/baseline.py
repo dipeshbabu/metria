@@ -63,6 +63,10 @@ class BaselineError(ValueError):
     """A baseline is malformed, tampered, incomplete or cannot be created."""
 
 
+class BaselineIneligible(BaselineError):
+    """A valid baseline cannot stand in for this recipe's reference run."""
+
+
 def _plain(value: Any) -> Any:
     if isinstance(value, Mapping):
         return {str(key): _plain(item) for key, item in value.items()}
@@ -321,6 +325,8 @@ def _identity_reasons(
     receipt: Mapping[str, Any], baseline_recipe: Any, recipe: Any
 ) -> list[str]:
     reasons = []
+    if baseline_recipe.study.name != recipe.study.name:
+        reasons.append("study name changed")
     stored = receipt["controls"]
     current = _recipe_controls(recipe)
     if current["reference_sha256"] != stored["reference_sha256"]:
@@ -352,8 +358,21 @@ def check(
 ) -> dict[str, Any]:
     """Report per-metric eligibility of a stored baseline for ``recipe_path``."""
 
+    return check_recipe(
+        path, load_study_recipe(recipe_path), now=now, hardware=hardware
+    )
+
+
+def check_recipe(
+    path: str | Path,
+    recipe: Any,
+    *,
+    now: datetime | None = None,
+    hardware: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Report per-metric eligibility of a stored baseline for a loaded recipe."""
+
     receipt = validate(path)
-    recipe = load_study_recipe(recipe_path)
     moment = _now(now)
     created = _parse_time(receipt["created_at"], "created_at")
     expires = _parse_time(receipt["expires_at"], "expires_at")
