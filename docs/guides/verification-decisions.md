@@ -18,6 +18,51 @@ Each JSONL prompt can include a `checks` array:
 | `exact_text` | Equality with declared expected text; normalization is `strip` (default) or `none`. |
 | `nonempty` | The output contains a non-whitespace character. This is a basic response check, not a semantic-quality assessment. |
 | `json_object` | The output is a JSON object containing every declared `required_keys` entry. Duplicate keys and nonfinite constants fail. |
+| `normalized_text` | Equality with `expected` after `normalization`: `casefold_whitespace` (default: trim, collapse whitespace, case-fold) or `strip`. |
+| `one_of` | The normalized output equals one of 1–100 `allowed` strings, for classification labels. |
+| `numeric` | The whole output (or the JSON value at `path`) is a finite number within `abs_tol`, or within `rel_tol` times the size of `expected`. Boundaries are inclusive. |
+| `json_field` | The JSON value at `path` (an RFC 6901 pointer such as `/answer/0/name`) `equals` a JSON value, or has a JSON `type`. `1` equals `1.0`, but `true` never equals `1`. |
+| `json_schema` | The JSON output satisfies a bounded `schema` (see below). |
+
+JSON outputs are parsed strictly. Duplicate keys, `NaN` or `Infinity`, output
+over 1,000,000 characters or nesting that is too deep fail the check instead of
+raising an error. Each output is parsed at most once, however many checks read
+it.
+
+For the newer check kinds, a failed check records a short reason that names the
+rule, such as `field is missing` or `/items/0/qty: minimum violated`. The reason
+never includes output values. The report shows it next to the failed check.
+
+`json_schema` supports these keywords:
+
+- `type`
+- `properties`
+- `required`
+- `additionalProperties` (boolean)
+- `items`
+- `enum`
+- `const`
+- `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`
+- `minLength`, `maxLength`, `minItems`, `maxItems`
+- `title` and `description` (annotations only)
+
+Other keywords are rejected when the recipe is validated, not ignored. That
+includes `$ref` (which could fetch remote schemas) and `pattern` (which risks
+regular-expression blowups). Schemas can nest at most 16 levels and serialize to
+at most 64 KiB.
+
+```json
+{"id":"order-7","category":"extraction","prompt":"Extract the order as JSON.","checks":[
+  {"id":"shape","kind":"json_schema","schema":{"type":"object","required":["id","total"],"properties":{"id":{"type":"string"},"total":{"type":"number","minimum":0}}}},
+  {"id":"total","kind":"numeric","path":"/total","expected":19.5,"abs_tol":0.01},
+  {"id":"currency","kind":"json_field","path":"/currency","equals":"EUR"}
+]}
+```
+
+Checks are deterministic and never execute code or call tools. Checking tool
+calls needs structured call capture, which no runtime provides yet. Existing
+`exact_text`, `nonempty` and `json_object` definitions, digests and evidence are
+unchanged.
 
 Checks run after each measured inference call, outside the latency clock. Warmup
 results do not count. A pass rate describes only the checks and prompts that the
