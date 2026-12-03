@@ -8,9 +8,10 @@ are kept only when the server returns ``token_ids``.
 
 Failure handling:
 
-* HTTP errors and transport failures *before the first byte* are retried with
-  the connection's bounded policy; after bytes arrive a failure is final
-  (retrying would double-count a partially served request).
+* HTTP errors and transport failures *before the response headers arrive*
+  are retried with the connection's bounded policy. Once headers arrive the
+  server has accepted the request, so any later failure is final (retrying
+  could serve the request twice).
 * Malformed events, oversized lines or bodies, a stream that ends without
   ``[DONE]``, and the overall deadline each end the request with a typed
   error. Error messages never contain the URL, key or response text.
@@ -168,23 +169,46 @@ class _Reader:
             self.result.finish_reason = finish
 
 
+def _socket(response: Any) -> Any:
+    """The response's socket, when the standard library exposes it."""
+
+    raw = getattr(getattr(response, "fp", None), "raw", None)
+    return getattr(raw, "_sock", None)
+
+
+def _readline(response: Any, reader: _Reader, sock: Any) -> bytes:
+    """Read one line, never waiting past the request's overall deadline.
+
+    The socket timeout is reset to the time remaining before every read, so a
+    slow or stalled server cannot stretch the request beyond its deadline.
+    """
+
+    remaining = (reader.deadline_ns - time.perf_counter_ns()) / 1e9
+    if remaining <= 0:
+        raise _StreamFailure("deadline", received=True)
+    if sock is not None:
+        sock.settimeout(remaining)
+    try:
+        return bytes(response.readline(MAX_LINE_BYTES + 1))
+    except TimeoutError:
+        raise _StreamFailure("deadline", received=True) from None
+    except (OSError, http.client.HTTPException):
+        raise _StreamFailure("transport", received=True) from None
+
+
 def _read_stream(response: Any, reader: _Reader) -> None:
+    sock = _socket(response)
     while not reader.done:
-        try:
-            raw = response.readline(MAX_LINE_BYTES + 1)
-        except TimeoutError:
-            # The socket timeout is bounded by the remaining deadline.
-            raise _StreamFailure("deadline", received=True) from None
-        except (OSError, http.client.HTTPException):
-            raise _StreamFailure("transport", received=reader.received > 0) from None
+        raw = _readline(response, reader, sock)
         if not raw:
             raise _StreamFailure("partial", received=True)
         reader.line(raw)
-    # Drain to EOF within the budget so the connection closes cleanly.
+    # Drain to EOF within the deadline so the connection closes cleanly;
+    # anything but blank lines after [DONE] is malformed.
     while True:
         try:
-            raw = response.readline(MAX_LINE_BYTES + 1)
-        except (OSError, TimeoutError, http.client.HTTPException):
+            raw = _readline(response, reader, sock)
+        except _StreamFailure:
             return
         if not raw:
             return
@@ -214,9 +238,11 @@ def _attempt(
         exc.close()
         return exc.code, None, _StreamFailure("http_status", received=False)
     except _StreamFailure as failure:
-        # A transport failure before any body byte is retryable like status 0.
-        if failure.kind == "transport" and not failure.received:
-            return 0, None, failure
+        # Response headers arrived, so the server accepted the request. Any
+        # later failure is final, even if no body byte reached the client (a
+        # connection reset can discard unread bytes): retrying could serve
+        # the same request twice.
+        failure.received = True
         return status, reader, failure
     except (urllib.error.URLError, OSError, http.client.HTTPException):
         return 0, None, _StreamFailure("transport", received=False)

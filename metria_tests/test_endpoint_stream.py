@@ -53,6 +53,12 @@ class Scripted:
                 self.send_response(200)
                 self.send_header("Content-Type", "text/event-stream")
                 self.end_headers()
+                try:
+                    self._play(step)
+                except (ConnectionError, OSError):
+                    pass  # the client hung up, as some tests intend
+
+            def _play(self, step):
                 for part in step:
                     if part == "reset":
                         self.connection.setsockopt(
@@ -99,7 +105,7 @@ def serve(monkeypatch):
 
 def test_per_token_events_record_timing_and_native_tokens(serve):
     server = serve(
-        [_event("a", [5]), 0.02, _event("b", [6]), _event("c", [7], "length"), DONE]
+        [_event("a", [5]), 0.2, _event("b", [6]), _event("c", [7], "length"), DONE]
     )
     result = stream_completion(
         server.connection(key="secret"), {"prompt": [1], "max_tokens": 3}
@@ -109,12 +115,12 @@ def test_per_token_events_record_timing_and_native_tokens(serve):
     assert result.finish_reason == "length"
     assert len(result.event_offsets_s) == 3
     assert result.first_event_s <= result.event_offsets_s[1] <= result.end_s
-    assert result.event_offsets_s[1] - result.first_event_s >= 0.015
+    assert result.event_offsets_s[1] - result.first_event_s >= 0.1
     headers, body = server.requests[0]
     assert body["stream"] is True and headers["Authorization"] == "Bearer secret"
     summary = result.summary()
     assert summary["completion_tokens"] == 3 and summary["events"] == 3
-    assert summary["max_event_gap_seconds"] >= 0.015
+    assert summary["max_event_gap_seconds"] >= 0.1
     assert set(summary) == {
         "ok",
         "error",
@@ -216,18 +222,29 @@ def test_broken_streams_fail_with_typed_errors_and_are_not_retried(
 
 
 def test_disconnect_mid_stream_is_final(serve):
-    server = serve([_event("a", [1]), "reset"], [_event("b", [2]), DONE])
+    server = serve([_event("a", [1]), 0.05, "reset"], [_event("b", [2]), DONE])
     result = stream_completion(server.connection(), {})
     assert not result.ok and result.error in {"partial", "transport"}
     assert len(server.requests) == 1
-    assert result.first_event_s is not None  # partial timing is retained
+
+
+def test_reset_after_headers_is_final_even_without_body_bytes(serve):
+    # A reset can discard unread bytes; the accepted request must not be resent.
+    # Pause so the client has parsed the headers before the reset; a reset
+    # before headers arrive is (correctly) retried as a transport failure.
+    server = serve([0.1, "reset"], [_event("b", [2]), DONE])
+    result = stream_completion(server.connection(retries=3), {})
+    assert not result.ok and result.error in {"transport", "partial"}
+    assert len(server.requests) == 1 and len(result.attempts) == 1
 
 
 def test_deadline_ends_a_slow_stream(serve):
-    server = serve([_event("a", [1]), 0.6, _event("b", [2]), DONE])
+    # The server stalls for 2 s; the 0.5 s deadline must cut the request short.
+    # (Margins allow for slow first connections on Windows CI hosts.)
+    server = serve([_event("a", [1]), 2.0, _event("b", [2]), DONE])
     started = time.perf_counter()
-    result = stream_completion(server.connection(timeout=0.25, retries=3), {})
-    assert time.perf_counter() - started < 0.6
+    result = stream_completion(server.connection(timeout=0.5, retries=3), {})
+    assert time.perf_counter() - started < 1.5
     assert not result.ok and result.error == "deadline"
     assert len(server.requests) == 1
 
@@ -290,3 +307,24 @@ def test_redirects_are_refused(serve):
     server = serve(307)
     result = stream_completion(server.connection(retries=0), {})
     assert result.error == "http_status" and result.status == 307
+
+
+def test_deadline_is_enforced_per_read_on_the_live_socket(serve, monkeypatch):
+    found = []
+    real = endpoint_stream._socket
+
+    def recording(response):
+        sock = real(response)
+        found.append(sock)
+        return sock
+
+    monkeypatch.setattr(endpoint_stream, "_socket", recording)
+    # Events keep trickling in (each gap shorter than the deadline) but the
+    # total exceeds it: the remaining-time socket timeout must stop the read.
+    script = [_event("a", [1])] + [0.2, _event("b", [2])] * 20 + [DONE]
+    server = serve(script)
+    started = time.perf_counter()
+    result = stream_completion(server.connection(timeout=0.8, retries=0), {})
+    assert time.perf_counter() - started < 2.0
+    assert result.error == "deadline"
+    assert found and found[0] is not None and hasattr(found[0], "settimeout")

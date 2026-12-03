@@ -5,11 +5,17 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Fix the streaming client (#243): a failure after response headers arrive is
+  now always final, so a connection reset that discards unread bytes can no
+  longer cause an already-accepted request to be retried and served twice;
+  and the request deadline is enforced on every read by resetting the socket
+  timeout to the time remaining, so a slow or trickling server cannot stretch
+  a request past its deadline.
 - Add staged streaming latency to endpoint verification (#243 step 1).
   `prepare-endpoint --streaming-rounds R [--slo-ttft S] [--slo-e2e S]` streams
   every prompt once per round after the sequential trials through a strict
   SSE client (deadline, body and line bounds, typed errors, retries only
-  before the first byte, never inferring token timing from coalesced events).
+  before response headers arrive, never inferring token timing from coalesced events).
   Evidence records TTFT, end-to-end and native time per output token, error
   types, retries, SLO goodput and stream/sequential agreement. Percentile
   ratios need 10/20/100 samples for P50/P95/P99, otherwise policies return
