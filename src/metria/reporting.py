@@ -182,6 +182,27 @@ def _baseline_lines(baseline: Any) -> list[str]:
     return lines
 
 
+def _paired_lines(paired: Any) -> list[str]:
+    if not isinstance(paired, Mapping) or "status" not in paired:
+        return []
+    if paired["status"] == "unavailable":
+        return [f"    Paired check comparison unavailable: {paired['reason']}."]
+    discordant = paired["discordant"]
+    line = (
+        f"    Paired change: {paired['pass_rate_delta']:+.4g} pass rate over "
+        f"{paired['observations']} paired outcomes in {paired['clusters']} "
+        f"independent prompts ({discordant['regressions']} regressed, "
+        f"{discordant['improvements']} improved)"
+    )
+    if paired["status"] == "available":
+        lower, upper = paired["interval"]
+        return [
+            line
+            + f"; 95% prompt-cluster bootstrap interval [{lower:+.4g}, {upper:+.4g}]."
+        ]
+    return [line + f"; no interval: {paired['reason']}."]
+
+
 def _render_performance(manifest: Mapping[str, Any]) -> list[str]:
     lines: list[str] = []
     performance = manifest.get("performance")
@@ -341,6 +362,7 @@ def _render_impact_details(
         lines.append(
             f"    Checked workload: {quality['configured_prompts']}/{quality['total_prompts']} unique prompts; results describe declared checks only."
         )
+        lines.extend(_paired_lines(quality.get("paired")))
         for row in quality["failed_candidate_checks"][:10]:
             lines.append(
                 f"      Failed {_identifier(row['check_id'], legacy=legacy)} on {_identifier(row['prompt_id'], legacy=legacy)} ({row['kind']}); answer content retained by digest."

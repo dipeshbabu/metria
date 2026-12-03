@@ -113,6 +113,23 @@ def _valid_check_row(row: Mapping[str, Any]) -> bool:
     )
 
 
+def _categories(record: RunRecord) -> dict[str, str]:
+    """Prompt category by workload prompt, from retained capture rows."""
+
+    from .paired_quality import cluster_id
+
+    rows = _capture(record).get("prompts", ())
+    result: dict[str, str] = {}
+    for row in rows if isinstance(rows, (list, tuple)) else ():
+        if not isinstance(row, Mapping) or not isinstance(row.get("id"), str):
+            continue
+        prefix, separator, rest = row["id"].partition(":")
+        prompt = rest if separator and prefix.isdecimal() else row["id"]
+        if isinstance(row.get("category"), str) and row["category"]:
+            result[cluster_id(prompt)] = row["category"]
+    return result
+
+
 def compare_task_checks(
     reference: RunRecord, candidate: RunRecord
 ) -> tuple[dict[str, Any], dict[str, float]]:
@@ -135,14 +152,19 @@ def compare_task_checks(
         left["passed"] / left["check_count"],
         right["passed"] / right["check_count"],
     )
+    from .paired_quality import paired_comparison
     from .pass_rate_intervals import intervals
 
     interval, bounds = intervals(left["passed"], right["passed"], left["check_count"])
+    paired, paired_values = paired_comparison(
+        left["checks"], right["checks"], _categories(reference)
+    )
     values = {
         "reference_task_pass_rate": left_value,
         "candidate_task_pass_rate": right_value,
         "task_pass_rate_delta": right_value - left_value,
         **bounds,
+        **paired_values,
     }
     evidence = {
         "status": "available",
@@ -153,6 +175,7 @@ def compare_task_checks(
         "reference_passed": left["passed"],
         "candidate_passed": right["passed"],
         "interval": interval,
+        "paired": paired,
         "failed_candidate_checks": [
             {
                 key: row[key]

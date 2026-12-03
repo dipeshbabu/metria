@@ -5,6 +5,19 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add paired, prompt-clustered task-check comparisons (#242 step 1, method
+  `metria.paired_task_check` v1). Reference and candidate outcomes are
+  joined by prompt, check, definition, prompt digest and trial order;
+  unmatched or duplicated observations make the comparison unavailable.
+  Trials, seed variants and checks on one prompt form one independent
+  cluster, and a deterministic prompt-cluster bootstrap gives a 95%
+  interval, withheld below 10 prompts. New policy targets
+  `quality.paired_delta_lower_bound`, `quality.paired_delta_upper_bound`,
+  `quality.independent_prompts` and `quality.check_regressions` support
+  explicit non-inferiority margins; reports show the paired change,
+  discordant outcomes and interval, and evidence includes per-category
+  changes. Wilson/Newcombe targets are unchanged. Simulated type-I error,
+  coverage and power are retained with a reproducible script.
 - Add `metria gate`, `metria report` and a reusable composite GitHub Action
   (#241 step 1). The gate re-validates a bundle from its files and is
   eligible in `promotion` mode only on an explicit, evaluated policy `PASS`;

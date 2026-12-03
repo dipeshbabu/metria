@@ -178,6 +178,22 @@ _TARGETS = MappingProxyType(
                     "behavior.reference_repeatability", "reference_repeatability"
                 ),
                 _impact_target(
+                    "quality.paired_delta_lower_bound",
+                    "task_pass_rate_paired_delta_lower",
+                    lower=-1,
+                ),
+                _impact_target(
+                    "quality.paired_delta_upper_bound",
+                    "task_pass_rate_paired_delta_upper",
+                    lower=-1,
+                ),
+                _impact_target(
+                    "quality.independent_prompts", "task_check_clusters", upper=None
+                ),
+                _impact_target(
+                    "quality.check_regressions", "task_check_regressions", upper=None
+                ),
+                _impact_target(
                     "performance.candidate_latency_seconds",
                     "candidate_latency_seconds",
                     upper=None,
