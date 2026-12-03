@@ -58,3 +58,115 @@ The required core test matrix exercises the full command with a deterministic
 fake llama.cpp subprocess, including PASS, policy failure, invalid comparison,
 insufficient capture, runtime failure, and interruption. Summary integration tests
 use that same fixture and require no model download or accelerator.
+
+## Reusable release gate
+
+!!! note "Unreleased"
+    `metria gate`, `metria report` and the reusable action are on `main` and ship
+    in the next release after 0.1.7. Pin that release once it is published.
+
+```mermaid
+flowchart TD
+    PR[Inference change] --> ST[Candidate deployed to staging]
+    ST --> PRE[Install pinned Metria, validate recipe]
+    PRE --> RUN[metria verify]
+    RUN --> G{metria gate: validated bundle, explicit policy PASS?}
+    G -->|ELIGIBLE| OK[Check passes: eligible for a separate promotion step]
+    G -->|BLOCKED| NO[Check fails with reasons]
+    OK --> SUM[Job summary and summary artifact]
+    NO --> SUM
+```
+
+### Gate a bundle anywhere
+
+```bash
+metria verify study.json --output verification --json; status=$?
+metria gate verification --mode promotion --expect-exit "$status" --summary summary.md
+```
+
+`metria gate` re-validates the bundle from its files: the record digests, the run
+records and the exact report rendering. It exits 0 only when the bundle is
+eligible, and 1 otherwise:
+
+| Mode | Eligible | Blocked |
+|---|---|---|
+| `promotion` (default) | Explicit policy `PASS` with the policy evaluated | `VERIFIED` without a policy, `FAIL`, `NOT_COMPARABLE`, `INSUFFICIENT_EVIDENCE`, `EXECUTION_FAILED`, interrupted runs |
+| `verification` | `PASS` or `VERIFIED` | Everything else |
+
+In both modes, a gate also blocks when:
+
+- the bundle is missing, partial or forged;
+- it is synthetic demo evidence;
+- `--expect-exit` differs from the bundle's recorded exit code;
+- any policy target did not pass.
+
+`VERIFIED` without a policy means the comparison was valid, not that the change
+is acceptable, so it never approves promotion. A summary file cannot bypass the
+gate, because the decision is always recomputed from the validated bundle.
+
+`metria report verification` renders the same concise Markdown offline (or
+`--format json` for the decision). The summary shows the verdict, the change,
+identity authority, controls, policy targets with thresholds, observed values
+and coverage, analysis metrics, evidence gaps and any reused baseline. It never
+includes prompts, generated text or configuration values.
+
+### GitHub Actions
+
+The repository root is a composite action. It installs an exact Metria release
+from PyPI, validates your recipe, runs `metria verify` with a SIGINT time limit
+(so a timeout is retained as an interrupted run), then runs `metria gate`. It
+appends the summary to the job summary and uploads `summary.md` and
+`decision.json`. The gate step always runs and fails the job when the bundle is
+not eligible. The action reports `decision`, `verdict` and `exit-code` as
+outputs.
+
+[Copyable workflow](../../examples/verification/release-gate.yml):
+
+```yaml
+- uses: dipeshbabu/metria@<metria-commit-sha> # metria-v<version>
+  env:
+    METRIA_REFERENCE_URL: ${{ secrets.METRIA_REFERENCE_URL }}
+    METRIA_CANDIDATE_URL: ${{ secrets.METRIA_CANDIDATE_URL }}
+  with:
+    metria-version: <version>
+    recipe: .metria/endpoint-change.json
+```
+
+| Input | Default | Meaning |
+|---|---|---|
+| `recipe` | required | Existing `metria.study_recipe.v1` file |
+| `metria-version` | required | Exact release, such as `0.1.8` |
+| `mode` | `promotion` | Gate mode |
+| `output` | `metria-verification` | New bundle directory |
+| `baseline` | empty | Stored baseline to reuse when eligible ([baselines](baselines.md)) |
+| `timeout-seconds` | `3600` | Verification time limit |
+| `install` | `true` | Set `false` when the runner already provides a pinned runtime |
+| `upload-evidence` | `false` | Also upload the raw bundle |
+
+Raw bundles stay on the runner unless you set `upload-evidence: "true"`. Run
+records contain configuration and prompt identifiers, so review them first.
+
+Security practices:
+
+- Pin the action by full commit SHA.
+- Give the job `contents: read` only.
+- Keep endpoint URLs and keys in environment secrets and pass them through
+  `env`, which the recipe names.
+- Never run this job with `pull_request_target`, or otherwise give untrusted
+  fork code deployment secrets.
+
+The action never deploys or promotes.
+
+### Branch protection and promotion
+
+Make the gate job a required status check on the branch that triggers
+deployment. Promote from a separate, protected job or environment that runs only
+after the check passes, for example with a required reviewer on the production
+environment. Read the gate's `decision` output there instead of re-deciding.
+
+### Other CI systems
+
+The gate is provider-independent: run the two commands above. `metria verify`
+exits with the [stable codes](#stable-exit-codes), and `metria gate` exits 0 for
+eligible and 1 for blocked. Keep `summary.md`, and `decision.json` from
+`--decision-output`, as job artifacts.

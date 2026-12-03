@@ -1,0 +1,38 @@
+# Copy into .github/workflows/ of the repository that owns your inference
+# deployment. No Metria source or helper script is needed.
+#
+# Replace <metria-commit-sha> with the full commit of a Metria release tag and
+# set metria-version to that release. Deploy the candidate to staging before
+# this job; this workflow never deploys or promotes anything.
+name: Inference release gate
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "deploy/inference/**"
+permissions:
+  contents: read
+jobs:
+  gate:
+    # Use a runner that can reach staging. Do not give untrusted fork code
+    # deployment secrets: GitHub withholds secrets from fork pull_request runs,
+    # and you should not switch this job to pull_request_target.
+    runs-on: ubuntu-24.04
+    environment: staging
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Metria release gate
+        uses: dipeshbabu/metria@<metria-commit-sha> # metria-v<version>
+        env:
+          METRIA_REFERENCE_URL: ${{ secrets.METRIA_REFERENCE_URL }}
+          METRIA_CANDIDATE_URL: ${{ secrets.METRIA_CANDIDATE_URL }}
+        with:
+          metria-version: <version>
+          recipe: .metria/endpoint-change.json
+          mode: promotion
+          timeout-seconds: "3600"
+          # Raw run records include configuration and prompt identifiers.
+          upload-evidence: "false"

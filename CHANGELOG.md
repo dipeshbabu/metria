@@ -5,6 +5,17 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add `metria gate`, `metria report` and a reusable composite GitHub Action
+  (#241 step 1). The gate re-validates a bundle from its files and is
+  eligible in `promotion` mode only on an explicit, evaluated policy `PASS`;
+  `VERIFIED` without a policy, other verdicts, interrupted runs, missing,
+  partial, forged or synthetic bundles and verifier exit mismatches block.
+  `report` renders a concise Markdown summary of verdict, change, controls,
+  policy targets, metrics and coverage, without prompts or generated text.
+  The action installs an exact PyPI release, validates the recipe, verifies
+  under a SIGINT time limit, always gates, uploads only the summary by
+  default and never deploys. `examples/verification/release-gate.yml` shows
+  use from an independent repository.
 - `metria verify --baseline DIR` reuses an eligible stored reference instead
   of running it (#240 step 2); the candidate always runs fresh. Reuse needs
   behavior and quality eligibility. Without timing eligibility the
