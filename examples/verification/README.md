@@ -73,7 +73,9 @@ Do not enable a new template merely because a fixture passes or a runtime import
 The public CLI stays narrow until the new route meets its evidence contract.
 The source recipes and readiness catalog are validated in CI. Use the
 [CI workflow example](github-actions.yml) to retain a real verification result
-and summary after preparing an appropriate runner and recipe.
+and summary after preparing an appropriate runner and recipe, or the
+[release gate example](release-gate.yml) to gate promotion from another repository
+with the pinned reusable action.
 
 
 ## vLLM prefix-cache change

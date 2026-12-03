@@ -1,0 +1,169 @@
+name: Metria inference release gate
+description: >-
+  Verify a reference/candidate inference change with a pinned Metria release
+  and gate promotion on an explicit policy PASS. Never deploys anything.
+author: Metria
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  recipe:
+    description: Path to an existing metria.study_recipe.v1 recipe.
+    required: true
+  metria-version:
+    description: Exact Metria release to install from PyPI (for example 0.1.8).
+    required: true
+  mode:
+    description: "promotion (only explicit policy PASS is eligible) or verification (VERIFIED also accepted)."
+    required: false
+    default: promotion
+  output:
+    description: New directory for the verification bundle.
+    required: false
+    default: metria-verification
+  baseline:
+    description: Optional stored reference baseline directory to reuse when eligible.
+    required: false
+    default: ""
+  timeout-seconds:
+    description: Verification time limit; Metria receives SIGINT and records an interrupted run.
+    required: false
+    default: "3600"
+  install:
+    description: Install Python and Metria. Set to false when the runner already provides the pinned runtime.
+    required: false
+    default: "true"
+  python-version:
+    description: Python used when install is true.
+    required: false
+    default: "3.13"
+  upload-evidence:
+    description: >-
+      Also upload the raw bundle (run records include configuration and
+      prompt identifiers). Review privacy before enabling.
+    required: false
+    default: "false"
+  artifact-name:
+    description: Prefix for uploaded artifacts.
+    required: false
+    default: metria-gate
+  retention-days:
+    description: Artifact retention.
+    required: false
+    default: "14"
+
+outputs:
+  decision:
+    description: ELIGIBLE or BLOCKED.
+    value: ${{ steps.gate.outputs.decision }}
+  verdict:
+    description: Canonical verification verdict, empty when no valid bundle exists.
+    value: ${{ steps.gate.outputs.verdict }}
+  exit-code:
+    description: The verifier's exit status.
+    value: ${{ steps.verify.outputs.exit-code }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Python
+      if: inputs.install == 'true'
+      uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install pinned Metria
+      if: inputs.install == 'true'
+      shell: bash
+      env:
+        METRIA_VERSION: ${{ inputs.metria-version }}
+      run: |
+        set -euo pipefail
+        if ! [[ "$METRIA_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+          echo "::error::metria-version must be an exact release such as 0.1.8"
+          exit 2
+        fi
+        python -m pip install --disable-pip-version-check "metria==${METRIA_VERSION}"
+
+    - name: Preflight recipe
+      shell: bash
+      env:
+        RECIPE: ${{ inputs.recipe }}
+      run: |
+        set -euo pipefail
+        metria --version
+        metria recipe validate "$RECIPE"
+
+    - name: Verify inference change
+      id: verify
+      shell: bash
+      env:
+        RECIPE: ${{ inputs.recipe }}
+        OUTPUT: ${{ inputs.output }}
+        BASELINE: ${{ inputs.baseline }}
+        TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
+      run: |
+        set -uo pipefail
+        args=(verify "$RECIPE" --output "$OUTPUT" --json)
+        if [ -n "$BASELINE" ]; then args+=(--baseline "$BASELINE"); fi
+        timeout --signal=INT --kill-after=60 "$TIMEOUT_SECONDS" metria "${args[@]}" \
+          > "$RUNNER_TEMP/metria-verify-stdout.json"
+        code=$?
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        echo "metria verify exited $code"
+        # The gate step decides pass/fail from the validated bundle and this
+        # exit status; it always runs and fails the job when not eligible.
+
+    - name: Gate on validated evidence
+      id: gate
+      if: always()
+      shell: bash
+      env:
+        OUTPUT: ${{ inputs.output }}
+        MODE: ${{ inputs.mode }}
+        VERIFY_EXIT: ${{ steps.verify.outputs.exit-code }}
+      run: |
+        set -uo pipefail
+        dir="$RUNNER_TEMP/metria-gate"
+        rm -rf "$dir" && mkdir -p "$dir"
+        expect=()
+        if [ -n "$VERIFY_EXIT" ]; then expect=(--expect-exit "$VERIFY_EXIT"); fi
+        if ! command -v metria >/dev/null; then
+          echo "::error::metria is not installed; no evidence was gated"
+          echo "decision=BLOCKED" >> "$GITHUB_OUTPUT"
+          exit 1
+        fi
+        metria report "$OUTPUT" --mode "$MODE" > "$dir/summary.md" || true
+        metria gate "$OUTPUT" --mode "$MODE" "${expect[@]}" \
+          --summary "$GITHUB_STEP_SUMMARY" --decision-output "$dir/decision.json" --json \
+          > "$dir/gate-stdout.json"
+        code=$?
+        python - "$dir/decision.json" >> "$GITHUB_OUTPUT" <<'PY'
+        import json, sys
+        try:
+            data = json.load(open(sys.argv[1], encoding="utf-8"))
+        except (OSError, ValueError):
+            data = {"decision": "BLOCKED", "verdict": ""}
+        print(f"decision={data['decision']}")
+        print(f"verdict={data.get('verdict') or ''}")
+        PY
+        exit $code
+
+    - name: Upload gate summary
+      if: always()
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      with:
+        name: ${{ inputs.artifact-name }}-summary
+        path: ${{ runner.temp }}/metria-gate/
+        if-no-files-found: warn
+        retention-days: ${{ inputs.retention-days }}
+
+    - name: Upload raw evidence (explicit opt-in)
+      if: always() && inputs.upload-evidence == 'true'
+      uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      with:
+        name: ${{ inputs.artifact-name }}-evidence
+        path: ${{ inputs.output }}/
+        if-no-files-found: warn
+        retention-days: ${{ inputs.retention-days }}

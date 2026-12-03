@@ -32,6 +32,21 @@ INSPECTION_SCHEMA = "metria.inspection.v1"
 COMPARISON_REPORT_SCHEMA = "metria.comparison_report.v1"
 
 
+def _add_workflow_parsers(subparsers: Any) -> None:
+    from .baseline import add_baseline_parser
+    from .collector import add_collector_parser
+    from .doctor import add_onboarding_parsers
+    from .gate import add_gate_parsers
+
+    for add in (
+        add_collector_parser,
+        add_onboarding_parsers,
+        add_baseline_parser,
+        add_gate_parsers,
+    ):
+        add(subparsers)
+
+
 def _parser() -> argparse.ArgumentParser:
     """Build the provisional Metria command-line parser."""
 
@@ -48,13 +63,7 @@ def _parser() -> argparse.ArgumentParser:
     from .pilot import add_pilot_parser
 
     add_pilot_parser(subparsers)
-    from .baseline import add_baseline_parser
-    from .collector import add_collector_parser
-    from .doctor import add_onboarding_parsers
-
-    add_collector_parser(subparsers)
-    add_onboarding_parsers(subparsers)
-    add_baseline_parser(subparsers)
+    _add_workflow_parsers(subparsers)
 
     _add_recipe_parser(subparsers)
     demo = subparsers.add_parser(
@@ -648,7 +657,16 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
     try:
         if args.command == "verify":
             return _verify_command(args, out, err)
-        if args.command in {"demo", "pilot", "collector", "doctor", "init", "baseline"}:
+        if args.command in {
+            "demo",
+            "pilot",
+            "collector",
+            "doctor",
+            "init",
+            "baseline",
+            "gate",
+            "report",
+        }:
             return _guided_command(args, out, err)
         if args.command == "recipe" and args.recipe_command in {
             "prepare-vllm",
@@ -710,6 +728,10 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
 
 
 def _guided_command(args: Any, out: TextIO, err: TextIO) -> int:
+    if args.command in {"gate", "report"}:
+        from .gate import gate_command
+
+        return gate_command(args, out)
     if args.command == "baseline":
         from .baseline import baseline_command
 
