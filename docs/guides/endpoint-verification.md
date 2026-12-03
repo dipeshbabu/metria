@@ -89,7 +89,7 @@ Endpoint runs accept production decode settings in addition to greedy decoding:
 | `--temperature T` (0–2) with `--seeds 1,2,3` (1–32 distinct) | Each prompt runs once per seed with that per-request seed, so reference and candidate draw the same seeded samples. Greedy runs keep a single `--seed`. |
 | `--top-p P` (0–1] | Nucleus sampling on both servers |
 | `--stop TEXT` (repeatable, up to 4) | Stop sequences on both servers |
-| `--chat-template` | Metria renders the chat template from the pinned `tokenizer_config.json` (one user turn, generation prompt added) in a sandboxed Jinja environment, tokenizes it without adding special tokens again, and sends token IDs. The server's own template is never used. Requires `jinja2`. |
+| `--chat-template` | Metria renders the chat template from the pinned `tokenizer_config.json` (each workload turn, generation prompt added) in a sandboxed Jinja environment, tokenizes it without adding special tokens again, and sends token IDs. The server's own template is never used. Requires `jinja2`. |
 
 The rendered template is the one identity component that is `verified`: Metria
 rendered it from hashed bytes. Its SHA-256 is retained under
@@ -113,6 +113,37 @@ used temperature 0.8 with three seeds, `top_p` 0.95, a stop string and a
 locally rendered ChatML template against two `vllm serve` processes: the server
 tokenizer agreed with every rendered prompt, identical servers drew identical
 seeded samples, and 24 of 24 checks passing gave a lower bound of 0.862.
+
+### Multi-turn requests and per-request settings
+
+A workload row can replay a whole conversation instead of a single prompt:
+
+```json
+{"id": "support-7", "category": "json", "messages": [
+  {"role": "system", "content": "Answer in JSON."},
+  {"role": "user", "content": "Name a colour."},
+  {"role": "assistant", "content": "{\"colour\": \"red\"}"},
+  {"role": "user", "content": "Another?"}
+], "generation": {"max_tokens": 64}, "checks": [{"id": "shape", "kind": "json_object"}]}
+```
+
+- **Rendering:** Metria renders every turn through the pinned chat template
+  (`--chat-template` is required) and sends token IDs, so both deployments
+  receive identical requests. Prompt digests, pairing and task checks cover the
+  whole conversation.
+- **Turn rules:** a system turn may only come first, and the conversation must
+  end with a user turn. A conversation can have at most 64 turns and 131,072
+  characters.
+- **Per-request `generation`:** may set `max_tokens`, `temperature`, `top_p`,
+  `stop` and `seed`. Any other setting is rejected at preparation rather than
+  silently dropped.
+
+Requests Metria cannot reproduce exactly fail at preparation, naming the
+capability, so they can be excluded rather than silently changed. That covers
+tool definitions, tool calls and tool results, named participants, multimodal
+content parts and response formats. Tools are never executed. Replay through the
+server's native chat-completions API, and recorded arrival schedules, are not
+part of this step.
 
 ## Concurrency and batch invariance
 

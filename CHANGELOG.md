@@ -5,6 +5,14 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Replay multi-turn request contracts on endpoints (#246 step 1). Workload
+  rows may carry ordered `messages` (system first, ending with a user turn),
+  rendered through the pinned local chat template so both deployments get
+  identical token requests; prompt digests, pairing and checks cover every
+  turn. Tools, tool calls and results, named participants, multimodal
+  content and response formats fail preparation instead of being dropped.
+  Per-request `generation` settings outside `max_tokens`, `temperature`,
+  `top_p`, `stop` and `seed` are now rejected rather than silently ignored.
 - Make `import-traffic` streaming, stratified and privacy-aware (#245 step
   1, manifest `metria.traffic_import.v2`). Logs are streamed with bounded
   memory (records over 1 MiB, invalid UTF-8 and deep JSON are skipped and

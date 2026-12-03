@@ -17,6 +17,7 @@ from typing import Any
 
 from .measurements import TokenTrajectoryProtocol, TrajectoryDivergenceAnalysis
 from .measurements import batch_invariance as invariance
+from .measurements import endpoint_requests as requests
 from .measurements import streaming_latency as streaming
 from .measurements.endpoint_sampling import expand_seeds, validate_scenario
 from .measurements.prefix_distributions import DISTRIBUTIONS_KEY, staged_distributions
@@ -61,7 +62,7 @@ class EndpointWorkloadProtocol(PrefixWorkloadProtocol):
     isolation = ISOLATION
 
     def requirements(self, config: Mapping[str, Any]) -> tuple[Any, ...]:
-        return super().requirements(_core(config))
+        return super().requirements(_core(requests.normalize(config)))
 
     def execute(
         self, session: Any, scenario: Mapping[str, Any], config: Mapping[str, Any]
@@ -69,7 +70,7 @@ class EndpointWorkloadProtocol(PrefixWorkloadProtocol):
         from .measurements.trajectory import _prompt_rows
         from .protocols import MeasurementResult
 
-        config = expand_seeds(config, scenario)
+        config = expand_seeds(requests.normalize(config), scenario)
         settings = invariance.concurrency_settings(config)
         stream_settings = streaming.streaming_settings(config)
         result = super().execute(session, scenario, _core(config))
@@ -214,7 +215,15 @@ def validate_endpoint_recipe(recipe: StudyRecipe) -> dict[str, Any]:
         raise ValueError("verify requires exactly two runs: reference, then candidate")
     if set(recipe.measurement_configs) != {TokenTrajectoryProtocol.name}:
         raise ValueError("endpoint verification requires one trajectory workload")
-    config = recipe.measurement_configs[TokenTrajectoryProtocol.name]
+    raw = recipe.measurement_configs[TokenTrajectoryProtocol.name]
+    config = requests.normalize(raw)
+    if requests.has_conversations(raw) and not all(
+        run.scenario.get("chat_template") for run in recipe.study.runs
+    ):
+        raise ValueError(
+            "multi-turn messages are rendered by Metria's pinned chat template; "
+            "prepare the recipe with --chat-template"
+        )
     trajectory_config(_core(config))
     invariance.concurrency_settings(config)
     streaming.streaming_settings(config)
@@ -416,7 +425,9 @@ def endpoint_performance(
 def build_route(recipe: StudyRecipe) -> VerificationRoute:
     declarations = validate_endpoint_recipe(recipe)
     measurement = EndpointWorkloadProtocol()
-    config = recipe.measurement_configs[TokenTrajectoryProtocol.name]
+    config = requests.normalize(
+        recipe.measurement_configs[TokenTrajectoryProtocol.name]
+    )
     trials = trial_identity(config)
     distributions = staged_distributions(config)
     registered: dict[str, Any] = {
