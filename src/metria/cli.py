@@ -35,6 +35,7 @@ COMPARISON_REPORT_SCHEMA = "metria.comparison_report.v1"
 def _add_workflow_parsers(subparsers: Any) -> None:
     from .baseline import add_baseline_parser
     from .collector import add_collector_parser
+    from .diagnosis import add_diagnose_parser
     from .doctor import add_onboarding_parsers
     from .gate import add_gate_parsers
     from .support_matrix import add_support_parser
@@ -45,6 +46,7 @@ def _add_workflow_parsers(subparsers: Any) -> None:
         add_baseline_parser,
         add_gate_parsers,
         add_support_parser,
+        add_diagnose_parser,
     ):
         add(subparsers)
 
@@ -669,6 +671,7 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
             "gate",
             "report",
             "support",
+            "diagnose",
         }:
             return _guided_command(args, out, err)
         if args.command == "recipe" and args.recipe_command in {
@@ -735,6 +738,10 @@ def _guided_command(args: Any, out: TextIO, err: TextIO) -> int:
         from .support_matrix import support_command
 
         return support_command(args, out)
+    if args.command == "diagnose":
+        from .diagnosis import diagnose_command
+
+        return diagnose_command(args, out)
     if args.command in {"gate", "report"}:
         from .gate import gate_command
 
