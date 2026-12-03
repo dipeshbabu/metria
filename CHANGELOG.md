@@ -5,6 +5,14 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add `metria diagnose` (#249 step 1): an offline summary of a validated
+  bundle's trajectory divergence, task-check and paired-quality changes,
+  distribution drift, batching nondeterminism, streaming errors, numerics
+  environment differences and comparison issues. Each finding cites its
+  evidence, lists competing explanations and is `observed` or
+  `unresolved`; one-factor follow-up plans (A/A baseline, isolate each
+  declared difference, align environment, sequential only) carry request
+  estimates and are never run.
 - Add a machine-readable support matrix (#250 step 1): `metria support`
   (`--json`, `--markdown`) lists every verification profile, staged feature
   and candidate engine with status (qualified, staged, candidate), engine
