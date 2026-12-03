@@ -80,6 +80,31 @@ def _collector_block(collector: Mapping[str, Any], role: str) -> dict[str, Any]:
     }
 
 
+def _workload(
+    prompts: Sequence[Mapping[str, Any]],
+    warmup_trials: int,
+    measured_trials: int,
+    staged_distributions: bool,
+    concurrency: tuple[int, int] | None,
+    streaming: Mapping[str, Any] | None,
+) -> dict[str, Any]:
+    config: dict[str, Any] = {
+        "prompts": tuple(prompts),
+        "warmup_trials": warmup_trials,
+        "measured_trials": measured_trials,
+    }
+    if staged_distributions:
+        config["staged_distributions"] = True
+    if concurrency is not None:
+        config["concurrency"] = {
+            "max_in_flight": concurrency[0],
+            "rounds": concurrency[1],
+        }
+    if streaming is not None:
+        config["streaming"] = dict(streaming)
+    return config
+
+
 def prepare_endpoint_recipe(
     *,
     model_id: str,
@@ -107,6 +132,7 @@ def prepare_endpoint_recipe(
     stop: Sequence[str] | None = None,
     chat_template: bool = False,
     collector: Mapping[str, Any] | None = None,
+    streaming: Mapping[str, Any] | None = None,
 ) -> StudyRecipe:
     from .verification_endpoint import (
         analyses,
@@ -115,18 +141,14 @@ def prepare_endpoint_recipe(
         validate_endpoint_recipe,
     )
 
-    config: dict[str, Any] = {
-        "prompts": tuple(prompts),
-        "warmup_trials": warmup_trials,
-        "measured_trials": measured_trials,
-    }
-    if staged_distributions:
-        config["staged_distributions"] = True
-    if concurrency is not None:
-        config["concurrency"] = {
-            "max_in_flight": concurrency,
-            "rounds": concurrency_rounds,
-        }
+    config = _workload(
+        prompts,
+        warmup_trials,
+        measured_trials,
+        staged_distributions,
+        None if concurrency is None else (concurrency, concurrency_rounds),
+        streaming,
+    )
     model = {
         "id": model_id,
         "tokenizer_path": str(Path(tokenizer_dir).expanduser().resolve()),
@@ -254,6 +276,30 @@ def add_endpoint_parser(subparsers: Any) -> None:
         help="fact that must be observed",
     )
     group.add_argument("--collector-max-age", type=float, default=300.0)
+    stream = parser.add_argument_group(
+        "streaming latency (staged)",
+        "after sequential trials, stream every prompt once per round and compare "
+        "client-observed TTFT, time per output token, end-to-end latency, errors "
+        "and SLO goodput",
+    )
+    stream.add_argument("--streaming-rounds", type=int)
+    stream.add_argument("--slo-ttft", type=float, help="TTFT SLO in seconds")
+    stream.add_argument("--slo-e2e", type=float, help="end-to-end SLO in seconds")
+
+
+def _streaming_options(args: Any) -> dict[str, Any] | None:
+    if args.streaming_rounds is None:
+        if args.slo_ttft is not None or args.slo_e2e is not None:
+            raise ValueError("SLO options require --streaming-rounds")
+        return None
+    options: dict[str, Any] = {"rounds": args.streaming_rounds}
+    for key, value in (
+        ("slo_ttft_seconds", args.slo_ttft),
+        ("slo_e2e_seconds", args.slo_e2e),
+    ):
+        if value is not None:
+            options[key] = value
+    return options
 
 
 def _collector_options(args: Any) -> dict[str, Any] | None:
@@ -320,6 +366,7 @@ def prepare_endpoint_command(args: Any, stdout: TextIO) -> int:
         stop=args.stop,
         chat_template=args.chat_template,
         collector=_collector_options(args),
+        streaming=_streaming_options(args),
     )
     _write_atomic(args.output, study_recipe_to_json(recipe) + "\n")
     stdout.write(f"Prepared {args.output}\nRecipe: {study_recipe_digest(recipe)}\n")

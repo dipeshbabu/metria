@@ -48,6 +48,8 @@ class Server:
         self.max_seen_in_flight = 0
         self.lock = threading.Lock()
         self.bodies: list[dict] = []
+        # Tokens per SSE event when streaming (servers may coalesce tokens).
+        self.stream_chunk = 1
         outer = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -65,6 +67,31 @@ class Server:
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
+
+            def _stream(self, payload):
+                choice = payload["choices"][0]
+                tokens = choice["token_ids"]
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                size = outer.stream_chunk
+                for start in range(0, len(tokens), size):
+                    part = tokens[start : start + size]
+                    event = {
+                        "choices": [
+                            {
+                                "text": "x" * len(part),
+                                "token_ids": part,
+                                "finish_reason": None
+                                if start + size < len(tokens)
+                                else choice["finish_reason"],
+                            }
+                        ]
+                    }
+                    self.wfile.write(b"data: " + json.dumps(event).encode() + b"\n\n")
+                self.wfile.write(b"data: [DONE]\n\n")
+                self.close_connection = True
 
             def do_GET(self):
                 outer.headers.append(self.headers.get("Authorization"))
@@ -120,6 +147,9 @@ class Server:
                 finally:
                     with outer.lock:
                         outer.in_flight -= 1
+                if body.get("stream"):
+                    self._stream(payload)
+                    return
                 self._send(200, payload)
 
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)

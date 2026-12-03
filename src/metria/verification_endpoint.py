@@ -17,6 +17,7 @@ from typing import Any
 
 from .measurements import TokenTrajectoryProtocol, TrajectoryDivergenceAnalysis
 from .measurements import batch_invariance as invariance
+from .measurements import streaming_latency as streaming
 from .measurements.endpoint_sampling import expand_seeds, validate_scenario
 from .measurements.prefix_distributions import DISTRIBUTIONS_KEY, staged_distributions
 from .measurements.prefix_workload import (
@@ -60,27 +61,43 @@ class EndpointWorkloadProtocol(PrefixWorkloadProtocol):
     isolation = ISOLATION
 
     def requirements(self, config: Mapping[str, Any]) -> tuple[Any, ...]:
-        return super().requirements(invariance.without_concurrency(config))
+        return super().requirements(_core(config))
 
     def execute(
         self, session: Any, scenario: Mapping[str, Any], config: Mapping[str, Any]
     ) -> Any:
+        from .measurements.trajectory import _prompt_rows
         from .protocols import MeasurementResult
 
         config = expand_seeds(config, scenario)
         settings = invariance.concurrency_settings(config)
-        result = super().execute(
-            session, scenario, invariance.without_concurrency(config)
-        )
-        if settings is None:
+        stream_settings = streaming.streaming_settings(config)
+        result = super().execute(session, scenario, _core(config))
+        if settings is None and stream_settings is None:
             return result
         evidence = dict(result.evidence)
-        evidence[invariance.EVIDENCE_KEY] = invariance.measure(
-            session, config, settings, result.evidence
-        )
+        if stream_settings is not None:
+            rows = _prompt_rows(trajectory_config(_core(config)))
+            evidence[streaming.EVIDENCE_KEY] = streaming.measure(
+                session, rows, stream_settings, result.evidence
+            )
+        if settings is not None:
+            evidence[invariance.EVIDENCE_KEY] = invariance.measure(
+                session, _without_streaming(config), settings, result.evidence
+            )
         return MeasurementResult(
             metrics=result.metrics, evidence=evidence, artifacts=result.artifacts
         )
+
+
+def _without_streaming(config: Mapping[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in config.items() if k != streaming.STREAMING_KEY}
+
+
+def _core(config: Mapping[str, Any]) -> dict[str, Any]:
+    """The sequential trajectory workload without optional passes."""
+
+    return invariance.without_concurrency(_without_streaming(config))
 
 
 def is_endpoint_recipe(recipe: StudyRecipe) -> bool:
@@ -103,6 +120,9 @@ def trial_identity(config: Mapping[str, Any]) -> dict[str, Any]:
     settings = invariance.concurrency_settings(config)
     if settings is not None:
         identity["concurrency"] = settings
+    stream_settings = streaming.streaming_settings(config)
+    if stream_settings is not None:
+        identity["streaming"] = stream_settings
     return identity
 
 
@@ -115,6 +135,8 @@ def analyses(config: Mapping[str, Any]) -> tuple[str, ...]:
         names += (TrajectoryDivergenceAnalysis.name,)
     if invariance.concurrency_settings(config) is not None:
         names += (invariance.NAME,)
+    if streaming.streaming_settings(config) is not None:
+        names += (streaming.NAME,)
     return names
 
 
@@ -193,8 +215,9 @@ def validate_endpoint_recipe(recipe: StudyRecipe) -> dict[str, Any]:
     if set(recipe.measurement_configs) != {TokenTrajectoryProtocol.name}:
         raise ValueError("endpoint verification requires one trajectory workload")
     config = recipe.measurement_configs[TokenTrajectoryProtocol.name]
-    trajectory_config(invariance.without_concurrency(config))
+    trajectory_config(_core(config))
     invariance.concurrency_settings(config)
+    streaming.streaming_settings(config)
     if recipe.policy is None:
         raise ValueError("endpoint verification requires an explicit acceptance policy")
     if task_check_identity(config) is None:
@@ -211,7 +234,8 @@ def validate_endpoint_recipe(recipe: StudyRecipe) -> dict[str, Any]:
         raise ValueError(
             "endpoint verification requires trajectory and impact analyses, plus "
             "metria.trajectory_kld exactly when staged_distributions is true, "
-            "and metria.batch_invariance exactly when concurrency is declared"
+            "metria.batch_invariance exactly when concurrency is declared, and "
+            "metria.streaming_latency exactly when streaming is declared"
         )
     if comparison.waivers or comparison.vary != derived_vary(left, right):
         raise ValueError(
@@ -299,6 +323,37 @@ def _concurrency_gaps(record: RunRecord, settings: Mapping[str, int]) -> list[st
     return []
 
 
+def _streaming_gaps(record: RunRecord, settings: Mapping[str, Any]) -> list[str]:
+    capture = record.evidence.get("measurements", {})
+    capture = (
+        capture.get(TokenTrajectoryProtocol.name)
+        if isinstance(capture, Mapping)
+        else None
+    )
+    capture = capture if isinstance(capture, Mapping) else {}
+    retained = capture.get(streaming.EVIDENCE_KEY)
+    workload = capture.get("workload")
+    prompts = capture.get("n_prompts")
+    trials = workload.get("measured_trials") if isinstance(workload, Mapping) else None
+    observed = record.observed.get("streaming_invocations", ())
+    if not isinstance(retained, Mapping):
+        return ["declared streaming schedule evidence is missing or incomplete"]
+    requests = retained.get("requests")
+    stored = retained.get("settings")
+    if (
+        not isinstance(requests, Sequence)
+        or not isinstance(stored, Mapping)
+        or not isinstance(prompts, int)
+        or not isinstance(trials, int)
+        or trials < 1
+        or dict(stored) != dict(settings)
+        or len(requests) != prompts // trials * settings["rounds"]
+        or len(observed) != len(requests)
+    ):
+        return ["declared streaming schedule evidence is missing or incomplete"]
+    return []
+
+
 def evidence_gaps(
     record: RunRecord,
     *,
@@ -306,6 +361,7 @@ def evidence_gaps(
     quality_identity: Mapping[str, Any] | None,
     distributions: bool,
     concurrency: Mapping[str, int] | None = None,
+    stream: Mapping[str, Any] | None = None,
 ) -> tuple[str, ...]:
     gaps = [
         *identity_gaps(record.observed),
@@ -317,6 +373,8 @@ def evidence_gaps(
         gaps += _distribution_gaps(record)
     if concurrency is not None:
         gaps += _concurrency_gaps(record, concurrency)
+    if stream is not None:
+        gaps += _streaming_gaps(record, stream)
     return tuple(dict.fromkeys(gaps))
 
 
@@ -370,6 +428,9 @@ def build_route(recipe: StudyRecipe) -> VerificationRoute:
     concurrency = invariance.concurrency_settings(config)
     if concurrency is not None:
         registered[invariance.NAME] = invariance.BatchInvarianceAnalysis()
+    stream_settings = streaming.streaming_settings(config)
+    if stream_settings is not None:
+        registered[streaming.NAME] = streaming.StreamingLatencyAnalysis()
     return VerificationRoute(
         scope=ENDPOINT_SCOPE,
         adapters={RUNTIME_NAME: EndpointAdapter()},
@@ -384,6 +445,7 @@ def build_route(recipe: StudyRecipe) -> VerificationRoute:
             ),
             distributions=distributions,
             concurrency=concurrency,
+            stream=stream_settings,
         ),
         observed_facts=observed_facts,
         change={

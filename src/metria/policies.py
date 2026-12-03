@@ -285,12 +285,38 @@ def _invariance_targets() -> dict[str, _Target]:
     }
 
 
+def _streaming_targets() -> dict[str, _Target]:
+    from .measurements import streaming_latency as stream
+
+    def domain(unit: str) -> tuple[float | None, float | None]:
+        return {"ratio": (0.0, None), "fraction": (0.0, 1.0)}.get(unit, (-1.0, 1.0))
+
+    return {
+        "streaming." + name: _Target(
+            name="streaming." + name,
+            kind="number",
+            unit=definition.unit,
+            metric=definition,
+            aggregation="derived",
+            version=stream.VERSION,
+            analysis=stream.NAME,
+            analysis_version=stream.VERSION,
+            evidence_schema=stream.COMPARISON_SCHEMA,
+            domain_min=domain(definition.unit)[0],
+            domain_max=domain(definition.unit)[1],
+            qualification="staged",
+        )
+        for name, definition in stream.DEFINITIONS.items()
+    }
+
+
 _TARGETS = MappingProxyType(
     {
         **_TARGETS,
         **_serving_targets(),
         **_divergence_targets(),
         **_invariance_targets(),
+        **_streaming_targets(),
     }
 )
 
