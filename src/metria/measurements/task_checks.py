@@ -9,7 +9,12 @@ from typing import Any
 
 from ..models import MetricDefinition, MetricDirection, MetricSample, MetricSummary
 from ..recipes import _json_value, _unique_json_object
+from .structured_checks import KINDS as STRUCTURED_KINDS
+from .structured_checks import structured_reason, validate_structured
 
+_BASIC_KINDS = frozenset({"exact_text", "nonempty", "json_object"})
+_BASIC_FIELDS = frozenset({"id", "kind", "expected", "normalization", "required_keys"})
+KINDS = _BASIC_KINDS | STRUCTURED_KINDS
 METHOD = "metria.task_checks"
 VERSION = "1"
 SCHEMA = "metria.task_checks.v1"
@@ -43,13 +48,7 @@ def validate_checks(value: Any) -> tuple[dict[str, Any], ...]:
     checks = []
     seen = set()
     for item in value:
-        if not isinstance(item, Mapping) or set(item) - {
-            "id",
-            "kind",
-            "expected",
-            "normalization",
-            "required_keys",
-        }:
+        if not isinstance(item, Mapping):
             raise ValueError("invalid task-check fields")
         name, kind = item.get("id"), item.get("kind")
         if not isinstance(name, str) or not name.strip() or name in seen:
@@ -57,8 +56,11 @@ def validate_checks(value: Any) -> tuple[dict[str, Any], ...]:
                 "task checks require unique nonempty IDs within each prompt"
             )
         seen.add(name)
-        if kind not in {"exact_text", "nonempty", "json_object"}:
-            raise ValueError("unknown deterministic task-check kind")
+        if kind in STRUCTURED_KINDS:
+            checks.append(validate_structured(item))
+            continue
+        if kind not in _BASIC_KINDS or set(item) - _BASIC_FIELDS:
+            raise ValueError("unknown deterministic task-check kind or fields")
         check: dict[str, Any] = {"id": name, "kind": kind}
         if kind == "exact_text":
             expected = item.get("expected")
@@ -135,18 +137,27 @@ def evaluate_checks(
     if not isinstance(text, str):
         raise ValueError("task checks require an observed output string")
     output_sha256 = hashlib.sha256(text.encode()).hexdigest()
-    return [
-        {
+    cache: dict[str, Any] = {}
+    rows = []
+    for check in checks:
+        row = {
             "prompt_id": prompt_id,
             "prompt_sha256": prompt_sha256,
             "check_id": check["id"],
             "kind": check["kind"],
             "definition_sha256": _digest(check),
             "output_sha256": output_sha256,
-            "passed": _passes(text, check),
         }
-        for check in checks
-    ]
+        if check["kind"] in STRUCTURED_KINDS:
+            # Structured checks retain a redacted reason; basic rows are unchanged.
+            reason = structured_reason(text, check, cache)
+            row["passed"] = reason is None
+            if reason is not None:
+                row["reason"] = reason
+        else:
+            row["passed"] = _passes(text, check)
+        rows.append(row)
+    return rows
 
 
 def summarize_checks(

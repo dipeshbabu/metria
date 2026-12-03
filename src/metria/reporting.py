@@ -365,7 +365,7 @@ def _render_impact_details(
         lines.extend(_paired_lines(quality.get("paired")))
         for row in quality["failed_candidate_checks"][:10]:
             lines.append(
-                f"      Failed {_identifier(row['check_id'], legacy=legacy)} on {_identifier(row['prompt_id'], legacy=legacy)} ({row['kind']}); answer content retained by digest."
+                f"      Failed {_identifier(row['check_id'], legacy=legacy)} on {_identifier(row['prompt_id'], legacy=legacy)} ({row['kind']}{'; ' + row['reason'] if row.get('reason') else ''}); answer content retained by digest."
             )
     else:
         lines.append(

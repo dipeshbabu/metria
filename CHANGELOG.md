@@ -5,6 +5,14 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add typed deterministic task checks (#247 step 1): `normalized_text`,
+  `one_of`, `numeric` (absolute/relative tolerance, inclusive and
+  rounding-safe, optional JSON pointer), `json_field` (RFC 6901 pointer with
+  `equals` or `type`) and a bounded `json_schema` subset without `$ref` or
+  `pattern`. Output JSON is parsed once per output, strictly and within size
+  and depth bounds; arbitrary-size integers never overflow. Failed checks
+  record redacted reasons that reports show without output values. Existing
+  check kinds, definitions and digests are unchanged.
 - Add paired, prompt-clustered task-check comparisons (#242 step 1, method
   `metria.paired_task_check` v1). Reference and candidate outcomes are
   joined by prompt, check, definition, prompt digest and trial order;

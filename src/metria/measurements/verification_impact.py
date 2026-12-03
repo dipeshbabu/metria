@@ -18,6 +18,7 @@ from .performance import compare_performance, measure_invocation_performance
 from .prefix_performance import compare_prefix_performance
 from .prefix_workload import WORKLOAD_METHOD
 from .serving_workload import WORKLOAD_METHOD as SERVING_METHOD
+from .task_checks import KINDS as CHECK_KINDS
 from .task_checks import METHOD as CHECK_METHOD
 from .task_checks import PASS_DEFINITION
 from .task_checks import SCHEMA as CHECK_SCHEMA
@@ -101,7 +102,7 @@ def _is_digest(value: Any) -> bool:
 
 def _valid_check_row(row: Mapping[str, Any]) -> bool:
     return (
-        row.get("kind") in {"exact_text", "nonempty", "json_object"}
+        row.get("kind") in CHECK_KINDS
         and all(
             isinstance(row.get(key), str) and row[key]
             for key in ("prompt_id", "check_id")
@@ -187,6 +188,7 @@ def compare_task_checks(
                     "output_sha256",
                 )
             }
+            | ({"reason": row["reason"]} if isinstance(row.get("reason"), str) else {})
             for row in right["checks"]
             if not row["passed"]
         ],
