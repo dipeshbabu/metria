@@ -5,6 +5,15 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add staged streaming latency to endpoint verification (#243 step 1).
+  `prepare-endpoint --streaming-rounds R [--slo-ttft S] [--slo-e2e S]` streams
+  every prompt once per round after the sequential trials through a strict
+  SSE client (deadline, body and line bounds, typed errors, retries only
+  before the first byte, never inferring token timing from coalesced events).
+  Evidence records TTFT, end-to-end and native time per output token, error
+  types, retries, SLO goodput and stream/sequential agreement. Percentile
+  ratios need 10/20/100 samples for P50/P95/P99, otherwise policies return
+  `INSUFFICIENT_EVIDENCE`. New staged `streaming.*` policy targets.
 - Add typed deterministic task checks (#247 step 1): `normalized_text`,
   `one_of`, `numeric` (absolute/relative tolerance, inclusive and
   rounding-safe, optional JSON pointer), `json_field` (RFC 6901 pointer with

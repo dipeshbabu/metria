@@ -142,6 +142,51 @@ measured batch invariance 1.0 for both deployments (12 of 12 concurrent
 requests), while client throughput differed 2× between two identically
 configured servers because of host contention.
 
+## Streaming latency and reliability (staged)
+
+Add `--streaming-rounds R` (1–200) to `prepare-endpoint` to measure streamed
+latency. After the sequential trials, and before any concurrent pass, each run
+streams every prompt once per round, one request at a time. Prompts are
+interleaved round by round, and both runs use the same schedule. Add
+`--slo-ttft SECONDS` and/or `--slo-e2e SECONDS` to measure SLO goodput.
+
+Each request is timed on the client's monotonic clock from submission:
+
+| Measure | Definition |
+|---|---|
+| TTFT | Time to the first event carrying output |
+| End-to-end | Time to `[DONE]` |
+| Time per output token | `(end - TTFT) / (tokens - 1)`, only when the server returns native `token_ids` |
+| Errors | HTTP status, transport, deadline, malformed event, oversized line or body, partial stream (no `[DONE]`) |
+| Stream agreement | Streamed tokens equal the prompt's first sequential output |
+| Goodput | Fraction of all requests that succeeded within the declared SLOs |
+
+Servers often coalesce several tokens into one SSE event, so event gaps are
+never reported as token timing. Without native token IDs, time per output token
+is unavailable rather than estimated. The client parses events strictly and
+enforces the request deadline, a 16 MiB body bound and a 1 MiB line bound.
+It retries only before the first response byte, and a partially served stream
+is never retried. Evidence keeps timings, error types and counts, never text.
+
+Percentiles use linear interpolation and need at least 10 samples (P50), 20
+(P95) or 100 (P99). Below that, the ratio is unavailable, and a policy on it
+returns `INSUFFICIENT_EVIDENCE` instead of passing. For example, P99 needs
+`prompts × rounds ≥ 100`.
+
+| Policy target (`metria.streaming_latency` v1, staged) | Meaning |
+|---|---|
+| `streaming.{ttft,e2e,tpot}_p{50,95,99}_ratio` | Candidate/reference percentile, lower is better |
+| `streaming.candidate_error_rate`, `streaming.error_rate_delta` | Failed fraction of streamed requests, and its change |
+| `streaming.candidate_goodput`, `streaming.goodput_delta` | Requests within the SLOs (requires an SLO) |
+| `streaming.candidate_stream_agreement` | Streamed output equals sequential output |
+
+These are client-side measures, and they include the network and any other
+traffic on the server. Compare deployments only when they are measured from the
+same client under comparable conditions, and calibrate noise with an A/A run
+(the same deployment as both reference and candidate) before choosing
+thresholds. Open-loop arrival rates, native worker timing and native-engine
+qualification are not part of this step.
+
 ## Decision
 
 Trajectory agreement, task-check pass rates and reference repeatability (with

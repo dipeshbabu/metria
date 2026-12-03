@@ -264,6 +264,7 @@ class EndpointSession:
     tokenizer_check: TokenizerCheck | None = None
     invocations: list[dict[str, Any]] = field(default_factory=list)
     concurrent_invocations: list[dict[str, Any]] = field(default_factory=list)
+    streaming_invocations: list[dict[str, Any]] = field(default_factory=list)
     chat: Any = None
     collector: CollectorSession | None = None
 
@@ -401,6 +402,19 @@ class EndpointSession:
             rows.append(row)
         self.concurrent_invocations.extend(rows)
         return [tokens for tokens, _ in results], rows
+
+    def infer_stream(
+        self, request: InferenceRequest
+    ) -> tuple[dict[str, Any], list[int] | None]:
+        """Stream one completion; return its timing summary and native tokens."""
+
+        from .endpoint_stream import stream_completion
+
+        body, _ = self._body(request, False)
+        result = stream_completion(self.connection, body)
+        summary = result.summary()
+        self.streaming_invocations.append(summary)
+        return summary, result.token_ids
 
     def reset(self, scope: str = "measurement") -> None:
         if scope != "measurement":
@@ -545,6 +559,9 @@ class EndpointAdapter:
             "endpoint": endpoint,
             "configured": {"decode": dict(session.resolved["decode"])},
             "invocations": [dict(row) for row in session.invocations],
+            "streaming_invocations": [
+                dict(row) for row in session.streaming_invocations
+            ],
             "concurrent_invocations": [
                 dict(row) for row in session.concurrent_invocations
             ],
