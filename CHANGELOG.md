@@ -5,6 +5,17 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Make `import-traffic` streaming, stratified and privacy-aware (#245 step
+  1, manifest `metria.traffic_import.v2`). Logs are streamed with bounded
+  memory (records over 1 MiB, invalid UTF-8 and deep JSON are skipped and
+  counted), read twice and rejected if they change. `--category-field`,
+  `--length-buckets` and `--allocation proportional|equal` draw seeded
+  per-stratum reservoirs; the manifest records strata populations, quotas,
+  weights and purpose. Only safe category labels are published
+  (`--category-allow`), strata are bounded, custom regexes with nested
+  quantifiers are rejected, `--dry-run` prints the manifest without
+  writing, and the workload and manifest are published atomically without
+  overwriting. The same seed now selects different rows than v1.
 - Fix the streaming client (#243): a failure after response headers arrive is
   now always final, so a connection reset that discards unread bytes can no
   longer cause an already-accepted request to be retried and served twice;

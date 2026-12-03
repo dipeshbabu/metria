@@ -17,22 +17,77 @@ metria recipe import-traffic \
   --manifest traffic-manifest.json
 ```
 
+Review first with `--dry-run`, which prints the manifest (counts, strata,
+quotas, redaction counts, no prompt text) and writes nothing.
+
 ## Input
 
 One JSON object per line. Each row's prompt is taken from `--field` (a dotted
 path such as `request.body.prompt`) or, by default, from `prompt`, `input`, or
-the last `user` message in `messages`. Rows that are not JSON, have no prompt,
-or exceed 32,768 characters are skipped and counted.
+the last `user` message in `messages`.
+
+The log is streamed with bounded memory, so its size is not limited. Skipped
+rows are counted by reason, and errors never quote source content:
+
+- a record larger than 1 MiB is drained without buffering (`too_large`);
+- invalid UTF-8 (`invalid_utf8`);
+- not valid JSON, including pathologically deep nesting (`invalid_json`);
+- no prompt (`no_prompt`);
+- a prompt over 32,768 characters (`too_long`).
+
+The source is read twice, once to count and once to sample. If its bytes change
+between the passes, the import stops and writes nothing.
+
+## Stratified sampling
+
+Uniform sampling can miss rare but important traffic. Group rows into strata
+with:
+
+- `--category-field` (a dotted path to a label, such as `meta.route`);
+- and/or `--length-buckets` (prompt-length edges in characters, such as
+  `256,1024,4096`).
+
+Rows without a string label are `uncategorized`.
+
+| `--allocation` | Use | Quotas |
+|---|---|---|
+| `proportional` (default) | Representative estimates | At least one row per stratum when the sample allows, the rest in proportion to population (largest remainder) |
+| `equal` | Stress tests of every stratum | As even as each stratum's population allows; not representative |
+
+Each stratum is sampled with a seeded reservoir, so the same source, options and
+seed always give the same workload. The manifest records each stratum's
+population, quota and weight (population ÷ selected), and the `purpose`:
+`representative_estimate` or `stress_test_subset`.
+
+```bash
+metria recipe import-traffic --source requests.jsonl --sample 200 --seed 17 \
+  --category-field meta.route --category-allow chat,billing,search \
+  --length-buckets 512,4096 --dry-run
+```
+
+Category labels are written to the workload, so only safe labels are kept.
+Labels must be short identifiers (letters, digits, `_`, `.`, `-`, at most 64
+characters) that match no redaction rule. Otherwise they become `other`, and the
+manifest counts how many. With `--category-allow`, only the listed labels are
+kept. At most 64 strata are tracked; later new strata are merged into `other`.
 
 ## What is written
 
-- **Workload** (`--output`): `{"id": "traffic-00001", "category": "traffic",
-  "prompt": "<redacted text>"}` per sampled row, in source order.
+- **Workload** (`--output`): `{"id": "traffic-00001", "category": "<label or
+  traffic>", "prompt": "<redacted text>"}` per sampled row, grouped by stratum in
+  source order.
   `--nonempty-check` attaches a `nonempty` task check so the workload can be
   verified directly; add real checks for meaningful pass rates.
-- **Manifest** (`--manifest`): `metria.traffic_import.v1` with the source file's
-  SHA-256, row counts, the seed, the rules applied, how many replacements each
-  rule made, and the SHA-256 of every redacted prompt.
+- **Manifest** (`--manifest`): `metria.traffic_import.v2`. It records:
+  - the source file's SHA-256 and byte count;
+  - row counts and skip reasons;
+  - the seed and sampling method;
+  - the stratification and per-stratum coverage;
+  - the rules applied and how many replacements each rule made;
+  - the SHA-256 of every redacted prompt and of the workload file.
+
+Both files are published together or not at all, and neither ever replaces an
+existing file, even one created concurrently.
 
 Original prompt text is never written, and the manifest never records what was
 replaced. The hash in the manifest is of the redacted prompt, so it cannot be
@@ -53,6 +108,8 @@ Built-in rules replace matches with `[REDACTED:<RULE>]`:
 
 Add your own rules with `--redact-pattern NAME=REGEX` (repeatable) and literal
 terms (customer names, project code names) with `--secret-file`, one per line.
+Custom regexes are limited to 512 characters. Nested quantifiers such as
+`(a+)+`, which can backtrack catastrophically, are rejected.
 
 After redacting each prompt, the import runs every rule and every literal
 again. If anything still matches, it stops and **writes nothing**.
@@ -68,3 +125,21 @@ again. If anything still matches, it stops and **writes nothing**.
   production.
 - Verification bundles retain prompts and outputs, so they inherit the
   workload's sensitivity.
+
+## Migrating from `metria.traffic_import.v1`
+
+The command and its existing options are unchanged.
+
+- **Different rows for the same seed:** sampling now uses a streaming per-stratum
+  reservoir instead of buffering the whole file, so the same seed selects
+  different rows than before. Re-import if you need a v2 manifest.
+- **New skip reasons:** `skipped` gains `invalid_utf8` and `too_large`.
+- **No size limit:** the 512 MiB source limit is gone.
+- **New manifest fields:** `source_bytes`, `sampling`, `stratification` and
+  `workload_sha256`.
+
+Existing v1 workloads remain valid workloads.
+
+Strata weights describe one sample of one period of traffic. Production traffic
+shifts over time, so re-import when the distribution changes, and do not treat
+a stress-test subset as representative.

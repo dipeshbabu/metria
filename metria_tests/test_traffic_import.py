@@ -57,7 +57,13 @@ def test_import_is_deterministic_and_drops_originals(tmp_path):
     assert first == second and first != other
     assert all("jane.doe" not in row["prompt"] for row in first)
     assert manifest["selected"] == 5 and manifest["usable_rows"] == 21
-    assert manifest["skipped"] == {"invalid_json": 1, "no_prompt": 1, "too_long": 0}
+    assert manifest["skipped"] == {
+        "invalid_json": 1,
+        "invalid_utf8": 0,
+        "no_prompt": 1,
+        "too_long": 0,
+        "too_large": 0,
+    }
     assert manifest["redactions"]["email"] >= 4
     assert len(manifest["prompt_sha256"]) == 5
     assert "jane.doe" not in json.dumps(manifest)
