@@ -1,6 +1,8 @@
 """Stable identity of verification decision measurements."""
 
 from ..models import MetricDefinition, MetricDirection
+from .paired_quality import METHOD as PAIRED_METHOD
+from .paired_quality import VERSION as PAIRED_VERSION
 
 NAME = "metria.verification_impact"
 VERSION = "1"
@@ -68,5 +70,33 @@ DEFINITIONS = {
         MetricDirection.LOWER_IS_BETTER,
         "metria.compatible_latency_impact",
         "1",
+    ),
+    "task_pass_rate_paired_delta_lower": MetricDefinition(
+        "task_pass_rate_paired_delta_lower",
+        "fraction_delta",
+        MetricDirection.HIGHER_IS_BETTER,
+        PAIRED_METHOD,
+        PAIRED_VERSION,
+    ),
+    "task_pass_rate_paired_delta_upper": MetricDefinition(
+        "task_pass_rate_paired_delta_upper",
+        "fraction_delta",
+        MetricDirection.HIGHER_IS_BETTER,
+        PAIRED_METHOD,
+        PAIRED_VERSION,
+    ),
+    "task_check_clusters": MetricDefinition(
+        "task_check_clusters",
+        "count",
+        MetricDirection.HIGHER_IS_BETTER,
+        PAIRED_METHOD,
+        PAIRED_VERSION,
+    ),
+    "task_check_regressions": MetricDefinition(
+        "task_check_regressions",
+        "count",
+        MetricDirection.LOWER_IS_BETTER,
+        PAIRED_METHOD,
+        PAIRED_VERSION,
     ),
 }

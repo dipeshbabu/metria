@@ -1,0 +1,65 @@
+{
+  "schema": "metria.paired_quality_simulation.v1",
+  "method": "metria.paired_task_check",
+  "method_version": "1",
+  "simulations_per_scenario": 400,
+  "bootstrap_resamples": 1000,
+  "interpretation": "A/A rows estimate type-I error (excludes_zero_rate, nominal 0.05); drop rows estimate power (upper_bound_below_zero_rate). Coverage is of the realized mean change given the drawn prompt difficulties.",
+  "results": [
+    {
+      "scenario": "aa-40x3",
+      "prompts": 40,
+      "seeds_per_prompt": 3,
+      "reference_pass_probability": 0.7,
+      "candidate_pass_probability": 0.7,
+      "prompt_difficulty_sd": 0.2,
+      "coverage_of_realized_mean_delta": 0.94,
+      "excludes_zero_rate": 0.06,
+      "upper_bound_below_zero_rate": 0.0325
+    },
+    {
+      "scenario": "aa-100x1",
+      "prompts": 100,
+      "seeds_per_prompt": 1,
+      "reference_pass_probability": 0.8,
+      "candidate_pass_probability": 0.8,
+      "prompt_difficulty_sd": 0.0,
+      "coverage_of_realized_mean_delta": 0.95,
+      "excludes_zero_rate": 0.05,
+      "upper_bound_below_zero_rate": 0.0275
+    },
+    {
+      "scenario": "drop-0.10-40x3",
+      "prompts": 40,
+      "seeds_per_prompt": 3,
+      "reference_pass_probability": 0.8,
+      "candidate_pass_probability": 0.7,
+      "prompt_difficulty_sd": 0.2,
+      "coverage_of_realized_mean_delta": 0.9325,
+      "excludes_zero_rate": 0.405,
+      "upper_bound_below_zero_rate": 0.405
+    },
+    {
+      "scenario": "drop-0.25-40x3",
+      "prompts": 40,
+      "seeds_per_prompt": 3,
+      "reference_pass_probability": 0.8,
+      "candidate_pass_probability": 0.55,
+      "prompt_difficulty_sd": 0.2,
+      "coverage_of_realized_mean_delta": 0.9175,
+      "excludes_zero_rate": 0.985,
+      "upper_bound_below_zero_rate": 0.985
+    },
+    {
+      "scenario": "drop-0.10-100x3",
+      "prompts": 100,
+      "seeds_per_prompt": 3,
+      "reference_pass_probability": 0.8,
+      "candidate_pass_probability": 0.7,
+      "prompt_difficulty_sd": 0.2,
+      "coverage_of_realized_mean_delta": 0.96,
+      "excludes_zero_rate": 0.815,
+      "upper_bound_below_zero_rate": 0.815
+    }
+  ]
+}

@@ -79,6 +79,60 @@ version `1`). These need declared task checks or repeated reference trials; see
 | `quality.pass_rate_delta_upper_bound` | `fraction_delta` | Upper 95% Newcombe bound of candidate minus reference, within −1–1 |
 | `performance.candidate_latency_seconds` | `seconds` | Nonnegative; lower is better |
 | `performance.latency_ratio` | `ratio` | Candidate/reference, nonnegative; lower is better |
+| `quality.paired_delta_lower_bound` | `fraction_delta` | Lower 95% paired prompt-cluster bootstrap bound of the pass-rate change, within −1–1 |
+| `quality.paired_delta_upper_bound` | `fraction_delta` | Upper bound of the same interval |
+| `quality.independent_prompts` | `count` | Independent workload prompts behind the paired comparison; nonnegative |
+| `quality.check_regressions` | `count` | Paired outcomes that passed on the reference and failed on the candidate |
+
+### Paired non-inferiority
+
+The Wilson and Newcombe bounds treat every check outcome as independent. The
+paired targets (method `metria.paired_task_check`, version `1`) do not:
+
+- **Pairing:** reference and candidate outcomes are joined by prompt, check,
+  check definition, prompt digest and trial order. Any unmatched or duplicated
+  observation makes the comparison unavailable.
+- **Independent units:** repeated trials, seed variants (`<id>@seed<n>`) and
+  several checks on one prompt are correlated, so each workload prompt is one
+  independent cluster.
+- **Interval:** a 95% percentile bootstrap that resamples whole prompts with a
+  fixed seed (2000 resamples), so results are reproducible.
+- **Minimum evidence:** with fewer than 10 independent prompts, no interval is
+  reported. Criteria on the bounds then return `INSUFFICIENT_EVIDENCE`, so an
+  underpowered run cannot pass.
+
+The evidence also lists:
+
+- the paired change and the number of regressed and improved outcomes;
+- per-category changes, which are descriptive and carry no interval;
+- the method's assumptions.
+
+The same seed does not guarantee the same random draws on two engines, so seeded
+outcomes are paired by identity, not assumed to share sampling noise.
+
+A practical non-inferiority policy names a margin and a minimum amount of
+evidence:
+
+```json
+{
+  "schema": "metria.verification_policy.v1",
+  "criteria": [
+    {"target": "quality.paired_delta_lower_bound", "version": "1", "unit": "fraction_delta", "min": -0.05},
+    {"target": "quality.independent_prompts", "version": "1", "unit": "count", "min": 50}
+  ]
+}
+```
+
+This policy passes only when the change cannot have lowered the pass rate by more
+than 5 points at 95% confidence, measured on at least 50 independent prompts. An
+inconclusive interval fails, so collect more prompts rather than repeating the
+run until it passes. The margin is your decision, not a recommendation.
+Simulated type-I error, coverage and power under correlated prompts are kept in
+`artifacts/qualification/paired-quality/results.json`; regenerate them with
+`tools/qualification/paired_quality_simulation.py`.
+
+The design is fixed-budget; there is no sequential testing. Existing Wilson and
+Newcombe targets are unchanged.
 
 **Serving** (`metria.serving_impact`, version `1`, from
 [serving measurements](serving-measurements.md)). Each metric has a
