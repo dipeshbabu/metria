@@ -4,7 +4,9 @@ The template comes from the hash-pinned ``tokenizer_config.json``. Metria
 renders one user message with ``add_generation_prompt=True`` in a sandboxed
 Jinja environment, tokenizes the rendered text without adding special tokens
 again, and sends token IDs. Because Metria itself rendered it from pinned
-bytes, the template is recorded with authority ``verified``.
+bytes, the template is recorded with authority ``verified``. A workload row
+may instead carry an ordered conversation (see ``endpoint_requests``); every
+turn is rendered the same way.
 """
 
 from __future__ import annotations
@@ -37,7 +39,7 @@ def _template_source(config: Mapping[str, Any]) -> str:
 
 
 class ChatTemplate:
-    """A sandboxed, pinned chat template for single-turn user prompts."""
+    """A sandboxed, pinned chat template for workload prompts and conversations."""
 
     def __init__(self, tokenizer_path: str, files: Mapping[str, str]) -> None:
         if "tokenizer_config.json" not in files:
@@ -98,9 +100,12 @@ class ChatTemplate:
         self.sha256 = hashlib.sha256(source.encode()).hexdigest()
 
     def render(self, prompt: str) -> str:
+        from ..measurements.endpoint_requests import decode
+
+        messages = decode(prompt) or [{"role": "user", "content": prompt}]
         return str(
             self._template.render(
-                messages=[{"role": "user", "content": prompt}],
+                messages=messages,
                 add_generation_prompt=True,
                 **self._tokens,
             )
@@ -111,5 +116,5 @@ class ChatTemplate:
             "status": "verified",
             "source": "pinned tokenizer_config.json rendered by Metria",
             "sha256": self.sha256,
-            "messages": "single user turn with add_generation_prompt",
+            "messages": "workload turns (or one user turn) with add_generation_prompt",
         }
