@@ -126,6 +126,7 @@ nav:
       - vLLM qualification: guides/vllm-qualification.md
       - Staged capabilities: guides/staged-capabilities.md
   - Reference:
+      - Support matrix: reference/support-matrix.md
       - CLI and recipes:
           - Recipe commands: guides/metria-recipe-cli.md
           - Study recipes: guides/metria-study-recipes.md
