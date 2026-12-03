@@ -54,8 +54,8 @@ ordinary repository-relative links in source. A build hook changes those links
 to the matching GitHub revision for the published site. It does not copy research
 data, local notes, or private inputs into the site.
 
-The SVG logo and custom styles are in `docs/assets/`. The same transparent
-symbol is used in the header and as the site favicon.
+The logo SVGs, favicon, and custom styles are in `docs/assets/`. The header uses
+colors suited to the active theme. The favicon uses the symbol on a small tile.
 
 ## GitHub Pages deployment
 

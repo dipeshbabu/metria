@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none" role="img" aria-labelledby="title">
+  <title id="title">Metria</title>
+  <path d="M9 22h11l10 10 22-22" stroke="#8E9BB0" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M9 43h11l10 10 25-25" stroke="#F3F6FB" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

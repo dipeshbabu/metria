@@ -40,6 +40,7 @@
 .md-header__title { margin-left: .3rem !important; font-weight: 700; letter-spacing: -.02em; }
 .md-header__button.md-logo { margin-right: 0; padding-right: 0; }
 .md-header__button.md-logo img { height: 1.5rem; width: 1.5rem; }
+[data-md-color-scheme="slate"] .md-logo img { content: url("../metria-trace-dark.svg"); }
 .md-header__source, .md-header__button { color: var(--md-default-fg-color); }
 .md-search__form { background: var(--metria-soft); border: 1px solid var(--metria-border); border-radius: .5rem; box-shadow: none; }
 .md-search__input, .md-search__icon { color: var(--md-default-fg-color); }
