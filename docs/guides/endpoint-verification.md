@@ -165,8 +165,9 @@ Servers often coalesce several tokens into one SSE event, so event gaps are
 never reported as token timing. Without native token IDs, time per output token
 is unavailable rather than estimated. The client parses events strictly and
 enforces the request deadline, a 16 MiB body bound and a 1 MiB line bound.
-It retries only before the first response byte, and a partially served stream
-is never retried. Evidence keeps timings, error types and counts, never text.
+It retries only before the response headers arrive. After that the server has
+accepted the request, so a reset, early end or other failure is final and never
+retried. Evidence keeps timings, error types and counts, never text.
 
 Percentiles use linear interpolation and need at least 10 samples (P50), 20
 (P95) or 100 (P99). Below that, the ratio is unavailable, and a policy on it
