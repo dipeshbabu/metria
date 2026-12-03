@@ -37,12 +37,14 @@ def _add_workflow_parsers(subparsers: Any) -> None:
     from .collector import add_collector_parser
     from .doctor import add_onboarding_parsers
     from .gate import add_gate_parsers
+    from .support_matrix import add_support_parser
 
     for add in (
         add_collector_parser,
         add_onboarding_parsers,
         add_baseline_parser,
         add_gate_parsers,
+        add_support_parser,
     ):
         add(subparsers)
 
@@ -666,6 +668,7 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
             "baseline",
             "gate",
             "report",
+            "support",
         }:
             return _guided_command(args, out, err)
         if args.command == "recipe" and args.recipe_command in {
@@ -728,6 +731,10 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
 
 
 def _guided_command(args: Any, out: TextIO, err: TextIO) -> int:
+    if args.command == "support":
+        from .support_matrix import support_command
+
+        return support_command(args, out)
     if args.command in {"gate", "report"}:
         from .gate import gate_command
 

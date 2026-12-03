@@ -5,6 +5,13 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add a machine-readable support matrix (#250 step 1): `metria support`
+  (`--json`, `--markdown`) lists every verification profile, staged feature
+  and candidate engine with status (qualified, staged, candidate), engine
+  versions taken from the enforced qualification constants, devices,
+  captures, retained evidence, review-by date (180 days) and requalification
+  triggers. Tests keep it in step with the code: every scope is listed, every
+  evidence path exists, and the generated reference page matches.
 - Replay multi-turn request contracts on endpoints (#246 step 1). Workload
   rows may carry ordered `messages` (system first, ending with a user turn),
   rendered through the pinned local chat template so both deployments get
