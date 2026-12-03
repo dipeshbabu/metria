@@ -10,8 +10,8 @@ site_dir: site
 theme:
   name: material
   language: en
-  logo: assets/metria-symbol.svg
-  favicon: assets/metria-symbol.svg
+  logo: assets/metria-trace.svg
+  favicon: assets/metria-tab.svg
   font:
     text: Inter
     code: JetBrains Mono
