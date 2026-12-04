@@ -77,6 +77,44 @@ def add_formal_parser(subparsers: Any) -> None:
     gate.add_argument(
         "--output", type=Path, help="new directory for the retained artifact"
     )
+    planner = commands.add_parser(
+        "plan", help="select formal obligations for a declared change"
+    )
+    planner.add_argument("--recipe", type=Path, required=True)
+    planner.add_argument(
+        "--profile", type=Path, required=True, help="trusted release profile"
+    )
+    planner.add_argument(
+        "--bundle", type=Path, help="verification bundle for undeclared differences"
+    )
+    planner.add_argument(
+        "--hint", action="append", default=[], help="advisory changed path (repeatable)"
+    )
+    planner.add_argument("--json", dest="json_output", action="store_true")
+
+
+def _plan(args: Any, stdout: TextIO) -> int:
+    from ..recipes import load_study_recipe, study_recipe_to_data
+    from .planner import declared_changes, explain, plan, undeclared_from_manifest
+
+    recipe = study_recipe_to_data(load_study_recipe(args.recipe))
+    undeclared: list[str] = []
+    if args.bundle is not None:
+        from ..pilot import _read_evidence
+
+        manifest, _ = _read_evidence(args.bundle.resolve())
+        undeclared = undeclared_from_manifest(manifest)
+    result = plan(
+        _read(args.profile),
+        declared=declared_changes(recipe),
+        undeclared=undeclared,
+        advisory_hints=args.hint,
+    )
+    if args.json_output:
+        stdout.write(canonical_json(result) + "\n")
+    else:
+        stdout.write("\n".join(explain(result)) + "\n")
+    return 0 if result["status"] == "ready" else 1
 
 
 def _inspect(args: Any, stdout: TextIO) -> int:
@@ -139,6 +177,8 @@ def _check_gate(args: Any, stdout: TextIO) -> int:
 def formal_command(args: Any, stdout: TextIO) -> int:
     if args.formal_command == "check-gate":
         return _check_gate(args, stdout)
+    if args.formal_command == "plan":
+        return _plan(args, stdout)
     if args.formal_command == "inspect":
         return _inspect(args, stdout)
     if args.formal_command == "verify":
