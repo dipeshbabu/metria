@@ -102,7 +102,7 @@ def check_wheel(path: Path) -> list[str]:
             )
         if any(name.startswith("turboquant/") for name in names):
             errors.append(f"{path}: root Metria wheel unexpectedly contains turboquant")
-        if any(name.startswith("metria_tests/") for name in names):
+        if any(name.startswith(("tests/", "metria_tests/")) for name in names):
             errors.append(f"{path}: root Metria wheel unexpectedly contains tests")
     else:
         errors.append(f"{path}: wheel is not the Metria distribution")

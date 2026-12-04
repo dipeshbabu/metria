@@ -27,9 +27,9 @@ canonical implementation. TurboQuant Reference retains its source-only history.
   Use `metria.fidelity` and `metria fidelity`; saved `kv_fidelity.report.*`
   schemas, method versions, the `kv-fidelity` cache path and the TurboQuant
   capability check and hardware diagnostics in `metria` are unchanged. The
-  fidelity and diagnostic tests moved into `metria_tests` with their
-  coverage gates, and CI now builds and checks only the `metria`
-  distribution.
+  fidelity and diagnostic tests run under `tests/fidelity` and
+  `tests/metria` with their coverage gates. CI builds and checks the
+  `metria` distribution.
 - Remove the pre-Metria TurboQuant research record from the working tree:
   `research/` (papers, investigations, archived plans) and its raw
   artifacts (legacy benchmark logs and their provenance manifests,

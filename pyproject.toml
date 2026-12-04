@@ -185,7 +185,7 @@ module = [
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-testpaths = ["metria_tests"]
+testpaths = ["tests"]
 pythonpath = ["src"]
 markers = [
     "integration: requires external engines, models, or corpora",

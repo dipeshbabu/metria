@@ -18,7 +18,8 @@ Use [SUPPORT.md](SUPPORT.md) for public support routes,
 
 | Area | Paths | Responsible maintainer | Stability |
 |---|---|---|---|
-| Metria core | `src/metria/`, `metria_tests/`, root package manifest | `@dipeshbabu` | Published alpha package |
+| Metria core | `src/metria/`, `tests/metria/`, root package manifest | `@dipeshbabu` | Published alpha package |
+| Fidelity methods | `src/metria/fidelity/`, `tests/fidelity/` | `@dipeshbabu` | Included in the Metria package |
 | Repository tools | `tools/` | `@dipeshbabu` | Mixed experimental and operational tooling |
 | Maintained documentation | `docs/`, root community files | `@dipeshbabu` | Current guidance and policy |
 | Generated evidence | `artifacts/` | `@dipeshbabu` | Retained benchmark and validation output |
