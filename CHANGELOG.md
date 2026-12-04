@@ -5,6 +5,15 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add a single-worker KV-cache model check (#281, staged).
+  `metria formal check-kv-cache` explores a finite model of allocation,
+  append, prefix hits, in-flight reads, completion, cancellation, preemption
+  and eviction by breadth-first search, checking address validity, exact
+  reference counts, no reclamation while live, no stale reads, immutable
+  shared blocks and key-compatible prefix reuse. The correct model holds
+  over 25220 states; four faulty variants each yield a minimal
+  counterexample. Results are model-scope, emitted as formal obligation and
+  result documents, and retained under `artifacts/formal/kv-cache`.
 - Add a conservative change-to-obligation planner (#280, staged).
   `metria formal plan --recipe --profile [--bundle] [--hint]` classifies
   the declared change (comparison paths, treatment and runtime differences)

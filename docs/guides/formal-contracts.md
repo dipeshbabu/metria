@@ -264,3 +264,24 @@ Classification uses declared and observed configuration differences. It is
 classified `kernel_build` whatever it changed internally.
 [`examples/formal/release-profile.json`](../../examples/formal/release-profile.json)
 is an illustrative profile.
+## Model-checking the KV cache (staged)
+
+`metria formal check-kv-cache` exhaustively explores a finite model of a
+single-worker paged KV cache: allocation, append, prefix hits, in-flight reads,
+completion, cancellation, preemption and eviction. In every reachable state it
+checks that addresses are valid, reference counts are exact, no block is freed
+while held or read, reads never see a reused allocation, shared blocks are
+immutable, and prefixes are only reused under a fully compatible key.
+
+```bash
+metria formal check-kv-cache                       # PROVED (25220 states)
+metria formal check-kv-cache --variant stale_reuse --output evidence/
+```
+
+Faulty variants (`broken_refcount`, `premature_eviction`, `stale_reuse`,
+`incompatible_prefix`) each produce a minimal counterexample trace. Exit codes
+are 0 for PROVED, 1 for COUNTEREXAMPLE and 3 when the state limit is reached
+(UNKNOWN, never a proof). Results are model-scope only. They say nothing about
+an engine's implementation until a correspondence check relates the two. The
+specification, bounds, assumptions and retained results are in
+[`artifacts/formal/kv-cache`](../../artifacts/formal/kv-cache/README.md).
