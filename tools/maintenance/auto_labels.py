@@ -13,7 +13,8 @@ from urllib.request import Request, urlopen
 API = "https://api.github.com"
 AREA_FIELDS = {
     "metria core or cli": {"area:cli", "area:verification"},
-    "kv fidelity": {"component:kv-fidelity"},
+    "fidelity measurements": {"area:measurement"},
+    "kv fidelity": {"area:measurement"},
     "turboquant reference": {"area:analysis"},
     "diagnostics": {"area:capabilities"},
     "validation or benchmark tools": {"area:benchmarking"},
@@ -29,6 +30,7 @@ PATH_AREAS = {
     "tools/qualification/": "area:qualification",
     "src/metria/runtimes/": "area:runtime",
     "src/metria/measurements/": "area:measurement",
+    "src/metria/fidelity/": "area:measurement",
     "src/metria/verification": "area:verification",
     "src/metria/preparation": "area:verification",
     "src/metria/policies": "area:policy",
@@ -71,8 +73,6 @@ def _path_labels(filename: str) -> set[str]:
         labels.update(("documentation", "area:documentation"))
     if filename.startswith(("metria_tests/", "tests/")) or "tests" in parts:
         labels.add("area:testing")
-    if filename.startswith("src/metria/fidelity/"):
-        labels.add("component:kv-fidelity")
     if filename.startswith(".github/workflows/"):
         labels.add("github_actions")
     if basename in {"pyproject.toml", "uv.lock", ".pre-commit-config.yaml"}:

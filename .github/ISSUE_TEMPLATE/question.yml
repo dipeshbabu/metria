@@ -9,8 +9,7 @@ body:
       label: Area
       options:
         - Metria core or CLI
-        - KV Fidelity
-        - TurboQuant reference
+        - Fidelity measurements
         - Diagnostics
         - Validation or benchmark tools
         - Documentation or research record

@@ -289,5 +289,5 @@ The first stable milestone is narrower:
 > ran, refuse an unjustified comparison, and produce reproducible behavioral
 > evidence and compatible systems measurements under the user's explicit policy.
 
-KV Fidelity and TurboQuant Reference remain independent focused components while
-Metria's shared study and evidence model matures.
+Fidelity methods ship in `metria.fidelity` and use the same study and evidence
+contracts as the verifier.

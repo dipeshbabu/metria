@@ -12,7 +12,7 @@ Use [SUPPORT.md](SUPPORT.md) for public support routes,
 
 | Maintainer | Role | Scope |
 |---|---|---|
-| [@dipeshbabu](https://github.com/dipeshbabu) | Lead maintainer and release manager | Repository administration, Metria core, KV Fidelity, TurboQuant reference, tools, research and artifacts, documentation, security coordination, and releases |
+| [@dipeshbabu](https://github.com/dipeshbabu) | Lead maintainer and release manager | Repository administration, Metria verification and fidelity methods, tools, retained evidence, documentation, security coordination, and releases |
 
 ## Component ownership
 
