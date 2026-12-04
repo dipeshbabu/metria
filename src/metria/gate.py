@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import re
 from collections.abc import Mapping, Sequence
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TextIO
 
@@ -191,8 +192,51 @@ def evaluate_gate(
     expected_exit: int | None = None,
     require_collector: bool = False,
     required_facts: Sequence[str] = (),
+    formal_policy: Mapping[str, Any] | None = None,
+    formal_evidence: Path | None = None,
+    require_formal_policy: bool = False,
+    now: datetime | None = None,
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """Return the gate decision and the validated manifest (if any)."""
+    """Return the gate decision and the validated manifest (if any).
+
+    With a trusted ``formal_policy`` every mandatory obligation must be
+    satisfied in every mode; without one the decision is unchanged unless
+    ``require_formal_policy`` is set.
+    """
+
+    decision, manifest, records = _empirical_gate(
+        bundle, mode, expected_exit, require_collector, required_facts
+    )
+    if formal_policy is None and not require_formal_policy:
+        return decision, manifest
+    from .formal.gate_policy import apply_formal, validate_policy
+    from .records import run_record_to_data
+
+    candidate = records.get("candidate")
+    record = None
+    if candidate is not None:
+        data = run_record_to_data(candidate)
+        record = data.get("record", data)
+    return (
+        apply_formal(
+            decision,
+            record=record,
+            policy=None if formal_policy is None else validate_policy(formal_policy),
+            evidence_dir=formal_evidence,
+            require_policy=require_formal_policy,
+            now=now or datetime.now(timezone.utc),
+        ),
+        manifest,
+    )
+
+
+def _empirical_gate(
+    bundle: str | Path,
+    mode: str,
+    expected_exit: int | None,
+    require_collector: bool,
+    required_facts: Sequence[str],
+) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, RunRecord]]:
 
     if mode not in MODES:
         raise ValueError(f"gate mode must be one of {', '.join(MODES)}")
@@ -214,7 +258,7 @@ def evaluate_gate(
             "collector_requirements": policy,
             "endpoint_evidence": {},
         }
-        return decision, None
+        return decision, None, {}
     reasons = _block_reasons(manifest, mode, expected_exit)
     evidence = _collector_evidence(manifest, records, facts)
     if required:
@@ -234,7 +278,7 @@ def evaluate_gate(
         "collector_requirements": policy,
         "endpoint_evidence": evidence,
     }
-    return decision, manifest
+    return decision, manifest, records
 
 
 def _cell(value: Any) -> str:
@@ -411,6 +455,29 @@ def add_gate_parsers(subparsers: Any) -> None:
             metavar="NAME",
             help="require a named collector fact on both endpoints (repeatable)",
         )
+        parser.add_argument(
+            "--formal-policy",
+            type=Path,
+            help="trusted metria.formal_policy.v1 (never supplied by the candidate)",
+        )
+        parser.add_argument(
+            "--formal-evidence",
+            type=Path,
+            help="directory of formal results and receipts",
+        )
+        parser.add_argument(
+            "--require-formal-policy",
+            action="store_true",
+            help="block unless a trusted formal policy is supplied",
+        )
+
+
+def _formal_policy(path: Path | None) -> Any:
+    if path is None:
+        return None
+    from .formal.contracts import load_document
+
+    return load_document(path.read_text(encoding="utf-8"))
 
 
 def gate_command(args: Any, stdout: TextIO) -> int:
@@ -420,6 +487,9 @@ def gate_command(args: Any, stdout: TextIO) -> int:
         expected_exit=getattr(args, "expect_exit", None),
         require_collector=args.require_collector,
         required_facts=args.require_fact,
+        formal_policy=_formal_policy(args.formal_policy),
+        formal_evidence=args.formal_evidence,
+        require_formal_policy=args.require_formal_policy,
     )
     if args.command == "report":
         if args.format == "json":

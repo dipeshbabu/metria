@@ -71,6 +71,12 @@ def add_formal_parser(subparsers: Any) -> None:
     verify.add_argument(
         "--output", type=Path, required=True, help="new evidence directory"
     )
+    gate = commands.add_parser(
+        "check-gate", help="model-check the release gate's decision rule"
+    )
+    gate.add_argument(
+        "--output", type=Path, help="new directory for the retained artifact"
+    )
 
 
 def _inspect(args: Any, stdout: TextIO) -> int:
@@ -120,7 +126,19 @@ def _verify(args: Any, stdout: TextIO) -> int:
     return 0
 
 
+def _check_gate(args: Any, stdout: TextIO) -> int:
+    from .gate_artifact import build, write_artifact
+
+    report = write_artifact(args.output) if args.output else build()[2]
+    verdict = "holds" if report["holds"] else "FAILS"
+    where = f"; artifact in {args.output}" if args.output else ""
+    stdout.write(f"gate rule {verdict} over {report['states']} states{where}\n")
+    return 0 if report["holds"] else 1
+
+
 def formal_command(args: Any, stdout: TextIO) -> int:
+    if args.formal_command == "check-gate":
+        return _check_gate(args, stdout)
     if args.formal_command == "inspect":
         return _inspect(args, stdout)
     if args.formal_command == "verify":

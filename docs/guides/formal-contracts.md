@@ -167,3 +167,49 @@ installed. Rotate a key by adding a new key ID and revoking the old one.
 Receipts and hashes are not hardware attestation. A compromised trusted key, or
 a compromised host collector, can mint false receipts or evidence, so keep
 signing keys out of the candidate's reach.
+
+## Mandatory formal requirements in the release gate (staged)
+
+A **trusted** formal policy (`metria.formal_policy.v1`) lists the mandatory
+obligations and the requirement each must meet. Optionally it also demands
+signed receipts, giving `keys_env` (the variable that holds the key ring) and
+revocation lists. CI or the release owner supplies it. It never comes from the
+candidate.
+
+```bash
+metria gate verification --formal-policy release-formal-policy.json \
+  --formal-evidence formal-evidence/ --require-formal-policy
+```
+
+Each mandatory obligation resolves to exactly one outcome:
+
+| Outcome | Meaning |
+|---|---|
+| `satisfied` | Exactly one valid result satisfies the requirement (and, if receipts are required, a valid receipt corresponds to this run) |
+| `missing` | No result for the obligation |
+| `duplicate` | More than one result claims the obligation |
+| `invalid` | The result document is malformed |
+| `not_satisfied` | Unknown, unsupported, error, counterexample, too weak, wrong scope, untrusted or vacuous |
+| `receipt_missing`, `receipt_invalid` | A required receipt is absent, or fails verification or correspondence |
+
+The decision is computed by one small rule over these facts:
+
+- the empirical decision;
+- whether a policy is required, and whether one is present;
+- the mode;
+- each obligation's outcome.
+
+The rule is the same in `promotion` and `verification` mode, so verification
+mode cannot bypass formal requirements. A formal result never rescues an
+empirical block. A supplied policy with no obligations blocks, and
+`--require-formal-policy` blocks when no policy is given. Without a formal
+policy, the gate behaves exactly as before.
+
+`metria formal check-gate` model-checks that rule exhaustively against an
+independently written specification: 3208 states for up to three obligations.
+The retained artifact is in
+[`artifacts/formal/gate-fail-closed`](../../artifacts/formal/gate-fail-closed/README.md).
+Mutation tests confirm that removing any single guard makes the gate report
+ELIGIBLE in some state the specification forbids. The parsers, fact
+extraction, `satisfies()`, receipt verification, the enumerator and CI
+enforcement remain trusted; the artifact's README lists them.
