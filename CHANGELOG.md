@@ -5,6 +5,16 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add a staged SMT-LIB2 formal backend (#277): `metria formal inspect` and
+  `metria formal verify` run a pinned external `z3` or `cvc5` binary (never
+  installed or imported by Metria) on an allowlisted SMT-LIB2 subset, under
+  Metria's bounded subprocess runner. UNSAT of the negated property maps to
+  BOUNDED_PASS or PROVED by domain, SAT to a COUNTEREXAMPLE with its model
+  retained, and assumptions are checked separately for vacuity. Missing
+  solvers, version mismatches, timeouts, unknown, solver errors, nonzero
+  exits, invalid and oversized output are labelled. Exact query and output
+  bytes and an execution record are retained; verdicts are trusted-solver
+  evidence, never certificates.
 - Add staged formal verification contracts (#276): strict, versioned
   obligation, result and requirement documents (`metria.formal_*.v1`) with
   canonical digests, and `metria formal validate|check`. Results are

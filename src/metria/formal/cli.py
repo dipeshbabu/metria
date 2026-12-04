@@ -44,9 +44,87 @@ def add_formal_parser(subparsers: Any) -> None:
     for name in ("requirement", "obligation", "result"):
         satisfied.add_argument("--" + name, type=Path, required=True)
     satisfied.add_argument("--json", dest="json_output", action="store_true")
+    inspect = commands.add_parser("inspect", help="list solver backends and versions")
+    inspect.add_argument("--z3", help="path to the z3 executable")
+    inspect.add_argument("--cvc5", help="path to the cvc5 executable")
+    inspect.add_argument("--json", dest="json_output", action="store_true")
+    verify = commands.add_parser(
+        "verify", help="discharge one obligation with a pinned SMT solver"
+    )
+    verify.add_argument("--obligation", type=Path, required=True)
+    verify.add_argument(
+        "--query", type=Path, required=True, help="SMT-LIB2 negated property"
+    )
+    verify.add_argument(
+        "--assumptions", type=Path, help="SMT-LIB2 assumptions-only query"
+    )
+    verify.add_argument(
+        "--assumption-justification", help="why the domain is non-vacuous"
+    )
+    verify.add_argument("--profile", choices=("z3", "cvc5"), required=True)
+    verify.add_argument("--solver", required=True, help="solver executable path")
+    verify.add_argument(
+        "--solver-version", required=True, help="pinned version, e.g. 4.13.0"
+    )
+    verify.add_argument("--timeout", type=int, default=60)
+    verify.add_argument("--memory-mb", type=int)
+    verify.add_argument(
+        "--output", type=Path, required=True, help="new evidence directory"
+    )
+
+
+def _inspect(args: Any, stdout: TextIO) -> int:
+    from .backends import smtlib
+
+    rows = smtlib.inspect({"z3": args.z3, "cvc5": args.cvc5})
+    if args.json_output:
+        stdout.write(canonical_json({"backends": rows}) + "\n")
+    else:
+        for row in rows:
+            version = row["version"] or "-"
+            stdout.write(
+                f"{row['backend']}/{row['profile']}: {row['status']} {version}\n"
+            )
+    return 0
+
+
+def _verify(args: Any, stdout: TextIO) -> int:
+    from .backends import smtlib
+
+    if args.output.exists():
+        raise FileExistsError("output already exists; choose a new directory")
+    obligation = validate_obligation(_read(args.obligation))
+    query = args.query.read_text(encoding="utf-8")
+    assumptions = (
+        args.assumptions.read_text(encoding="utf-8") if args.assumptions else None
+    )
+    args.output.mkdir(parents=True)
+    result, record = smtlib.verify(
+        obligation,
+        query,
+        profile=args.profile,
+        command=[args.solver],
+        pinned_version=args.solver_version,
+        workdir=args.output,
+        assumptions_text=assumptions,
+        timeout_s=args.timeout,
+        memory_mb=args.memory_mb,
+        justification=args.assumption_justification,
+    )
+    validate_result(result)
+    for name, value in (("result.json", result), ("execution.json", record)):
+        (args.output / name).write_text(canonical_json(value) + "\n", encoding="utf-8")
+    query_outcome = record["query"]
+    reason = query_outcome["reason"] if isinstance(query_outcome, dict) else "-"
+    stdout.write(f"{result['status']} ({reason}); evidence in {args.output}\n")
+    return 0
 
 
 def formal_command(args: Any, stdout: TextIO) -> int:
+    if args.formal_command == "inspect":
+        return _inspect(args, stdout)
+    if args.formal_command == "verify":
+        return _verify(args, stdout)
     if args.formal_command == "validate":
         document = _read(args.document)
         schema = document.get("schema") if isinstance(document, dict) else None
