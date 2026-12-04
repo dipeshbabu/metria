@@ -75,6 +75,36 @@ IDs, kinds and outcomes. It does not add raw answers to summaries. Run records
 still contain token IDs and requested configuration; those can reveal response
 content when decoded and must be reviewed before sharing.
 
+### Trusted external evaluator scores
+
+Some judgements, such as a human review or a separately qualified domain
+grader, are not deterministic checks. Metria never runs those evaluators.
+You run yours yourself, then hand Metria its precomputed results:
+
+```bash
+metria external-scores metria-verification --scores scores.json   --trusted trusted-evaluators.json --min-candidate-pass-rate 0.95 --max-regressions 0
+```
+
+`scores.json` (`metria.external_scores.v1`) names the evaluator, its version
+and its provenance. Each score is bound to one output by `role`, `prompt_id`
+and the `output_sha256` that Metria retained in the bundle's task-check
+evidence.
+
+The result is **invalid** (exit 3) in any of these cases:
+
+- the evaluator is missing from `trusted-evaluators.json`
+  (`metria.trusted_evaluators.v1`), an allowlist that the release owner
+  supplies and the candidate never does;
+- a score refers to a different or edited output;
+- an output is unscored, scored twice, or unknown;
+- the bundle fails validation.
+
+A valid result reports reference and candidate pass rates and paired
+regressions per prompt. Thresholds you set return exit 1 when they are
+missed. Nothing in a scores file is executed. The result is only as
+trustworthy as the allowlisted evaluator, and it is not a universal quality
+score.
+
 ## Choose an explicit policy
 
 Recipes prepared by the current vLLM preparation API request both trajectory and

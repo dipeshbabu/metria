@@ -39,6 +39,7 @@ def _add_workflow_parsers(subparsers: Any) -> None:
     from .cost import add_cost_parser
     from .diagnosis import add_diagnose_parser
     from .doctor import add_onboarding_parsers
+    from .external_scores import add_external_scores_parser
     from .formal.cli import add_formal_parser
     from .gate import add_gate_parsers
     from .measurements.paired_exact import add_trial_parser
@@ -52,6 +53,7 @@ def _add_workflow_parsers(subparsers: Any) -> None:
         add_benchmark_parser,
         add_support_parser,
         add_trial_parser,
+        add_external_scores_parser,
         add_diagnose_parser,
         add_cost_parser,
         add_formal_parser,
@@ -681,6 +683,7 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
             "report",
             "support",
             "trial-design",
+            "external-scores",
             "diagnose",
             "cost",
             "formal",
@@ -754,6 +757,10 @@ def _guided_command(args: Any, out: TextIO, err: TextIO) -> int:
         from .support_matrix import support_command
 
         return support_command(args, out)
+    if args.command == "external-scores":
+        from .external_scores import external_scores_command
+
+        return external_scores_command(args, out)
     if args.command == "trial-design":
         from .measurements.paired_exact import trial_command
 
