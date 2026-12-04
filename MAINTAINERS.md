@@ -19,8 +19,6 @@ Use [SUPPORT.md](SUPPORT.md) for public support routes,
 | Area | Paths | Responsible maintainer | Stability |
 |---|---|---|---|
 | Metria core | `src/metria/`, `metria_tests/`, root package manifest | `@dipeshbabu` | Published alpha package |
-| KV Fidelity | `components/kv-fidelity/` | `@dipeshbabu` | Unpublished beta package |
-| TurboQuant reference | `components/turboquant-reference/` | `@dipeshbabu` | Research alpha package |
 | Repository tools | `tools/` | `@dipeshbabu` | Mixed experimental and operational tooling |
 | Maintained documentation | `docs/`, root community files | `@dipeshbabu` | Current guidance and policy |
 | Generated evidence | `artifacts/` | `@dipeshbabu` | Retained benchmark and validation output |

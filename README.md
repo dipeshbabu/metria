@@ -187,8 +187,6 @@ Useful source entry points:
 | --- | --- |
 | `src/metria/` | CLI, verification, and shared evidence contracts |
 | `src/metria/fidelity/` | Integrated behavioral methods and assets |
-| `components/kv-fidelity/` | Method documentation, characterization tests, and source compatibility bridge |
-| `components/turboquant-reference/` | Portable research reference implementation |
 | `docs/` | Current guides and architecture |
 | `tools/` | Qualification, diagnostics, and maintenance utilities |
 | `artifacts/` | Retained qualification and experiment evidence |

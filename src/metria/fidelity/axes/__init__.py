@@ -6,7 +6,7 @@
 - ``rniah``: long-context retrieval degradation.
 - ``plad``: excess drift under small prompt perturbations.
 
-See each module and ``components/kv-fidelity/LIMITATIONS.md`` for protocols and backend
+See each module and ``docs/guides/unified-fidelity.md`` for protocols and backend
 constraints.
 """
 

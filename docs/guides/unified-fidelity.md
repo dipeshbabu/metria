@@ -39,11 +39,9 @@ it does not imply every runtime can share one compatible environment.
 
 ## Existing source users and reports
 
-The local `components/kv-fidelity` project is a source-only compatibility bridge.
-In the uv workspace, old `kv_fidelity` module imports resolve to the canonical
-implementation and the old `kv-fidelity` command remains available during
-migration. New code uses `metria.fidelity`; installed root wheels expose the
-`metria` command. This bridge is not a separate PyPI product.
+Use `metria.fidelity` in code and the `metria fidelity` command. The former
+source-only `kv_fidelity` compatibility bridge has been removed; replace
+`kv_fidelity` imports with `metria.fidelity` (the module layout is the same).
 
 Saved `kv_fidelity.report.*` schemas, method names/versions, environment variables,
 and numerical behavior remain unchanged. Existing numerical and CLI suites test
@@ -53,4 +51,3 @@ hashes and point to the new paths. Licensing and historical attribution remain.
 
 The standalone KV Fidelity publishing workflow is retired. Metria's protected
 release procedure owns package publication, signatures and install verification.
-TurboQuant Reference keeps its source-only research lifecycle.

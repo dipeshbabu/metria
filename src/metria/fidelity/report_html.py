@@ -1339,7 +1339,7 @@ def html_report(
         <strong style="color: var(--fg); font-weight: 600;">What is this?</strong>
         KV Fidelity is a quantization audit framework that scores how faithfully a quantized KV-cache config preserves the model's own fp16 behaviour. The repository contains documentation, the motivation paper, and guidance on interpreting these scores.
       </div>
-      <a class="docs-link" href="https://github.com/dipeshbabu/efficient-llm-systems/tree/main/components/kv-fidelity" target="_blank" rel="noopener">
+      <a class="docs-link" href="https://github.com/dipeshbabu/metria/blob/main/docs/guides/unified-fidelity.md" target="_blank" rel="noopener">
         github.com/dipeshbabu/efficient-llm-systems
         <span class="arrow">↗</span>
       </a>

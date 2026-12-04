@@ -107,8 +107,8 @@ trajectory methodology, but the implementation does not call
 owned by Metria's `RuntimeSession`; the measurement layer only asks for semantic
 `token_ids` capture.
 
-This keeps the standalone `kv-fidelity` package unchanged while allowing the
-methodology to migrate into Metria's run/evidence model incrementally.
+This lets the fidelity methodology migrate into Metria's run/evidence model
+incrementally.
 
 ## Current limitations
 

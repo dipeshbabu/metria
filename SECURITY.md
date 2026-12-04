@@ -8,8 +8,6 @@ branch. Older release lines may be asked to upgrade before receiving a fix.
 | Component | Supported versions |
 | --- | --- |
 | `metria` | `0.1.x` and `main` |
-| `kv-fidelity` | `main` (no PyPI release yet) |
-| `turboquant-reference` | `0.1.x` and `main` |
 
 ## Reporting a vulnerability
 

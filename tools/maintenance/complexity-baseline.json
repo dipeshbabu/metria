@@ -1,14 +1,5 @@
 {
   "exceptions": {
-    "components/turboquant-reference/src/turboquant/hw_replay.py": {
-      "complexity": {
-        "_parse_bench_table_row": 16,
-        "parse_diag_output": 51
-      },
-      "function_lines": {
-        "parse_diag_output": 130
-      }
-    },
     "src/metria/artifacts.py": {
       "complexity": {
         "extract_verified_zip": 25
@@ -250,19 +241,6 @@
       "function_lines": {
         "main": 170
       }
-    },
-    "tools/validation/measure_skip_rate.py": {
-      "function_lines": {
-        "measure_skip_rates": 108
-      }
-    },
-    "tools/validation/niah_test.py": {
-      "function_lines": {
-        "parse_args": 104,
-        "run_multi_key_mode": 109,
-        "run_multi_value_mode": 106
-      },
-      "module_lines": 1500
     }
   },
   "limits": {

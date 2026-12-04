@@ -11,11 +11,7 @@ from metria.provenance import artifact_manifest_from_data, validate_headline_man
 
 def check_repository(root: Path) -> None:
     root = root.resolve()
-    for package in (
-        root,
-        root / "components/kv-fidelity",
-        root / "components/turboquant-reference",
-    ):
+    for package in (root,):
         for filename in ("LICENSE", "NOTICE"):
             path = package / filename
             if not path.is_file() or not path.read_text(encoding="utf-8").strip():

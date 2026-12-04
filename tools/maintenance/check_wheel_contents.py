@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify package boundaries and required data in built Metria workspace wheels."""
+"""Verify package boundaries and required data in the built Metria wheel."""
 
 from __future__ import annotations
 
@@ -16,12 +16,6 @@ METRIA_PROJECT_URLS = {
     "Issues, https://github.com/dipeshbabu/metria/issues",
     "Documentation, https://github.com/dipeshbabu/metria/blob/main/docs/guides/metria-verify.md",
     "Changelog, https://github.com/dipeshbabu/metria/blob/main/CHANGELOG.md",
-}
-KV_FIDELITY_PROJECT_URLS = {
-    "Homepage, https://github.com/dipeshbabu/metria/tree/main/components/kv-fidelity",
-    "Repository, https://github.com/dipeshbabu/metria",
-    "Issues, https://github.com/dipeshbabu/metria/issues",
-    "Changelog, https://github.com/dipeshbabu/metria/blob/main/components/kv-fidelity/CHANGELOG.md",
 }
 
 
@@ -110,43 +104,8 @@ def check_wheel(path: Path) -> list[str]:
             errors.append(f"{path}: root Metria wheel unexpectedly contains turboquant")
         if any(name.startswith("metria_tests/") for name in names):
             errors.append(f"{path}: root Metria wheel unexpectedly contains tests")
-    elif "kv_fidelity/__init__.py" in names:
-        errors.extend(
-            _metadata(
-                path,
-                names,
-                expected_name="kv-fidelity",
-                expected_urls=KV_FIDELITY_PROJECT_URLS,
-            )
-        )
-        entry_points = _entry_points(path, names)
-        if entry_points is None:
-            errors.append(f"{path}: expected exactly one entry_points.txt file")
-        else:
-            if "kv-fidelity = kv_fidelity.cli:main" not in entry_points:
-                errors.append(f"{path}: missing kv-fidelity console script")
-            if any(
-                line.partition("=")[0].strip() == "refract"
-                for line in entry_points.splitlines()
-            ):
-                errors.append(f"{path}: unexpectedly contains refract console script")
-
-        if any(name.startswith("metria/") for name in names):
-            errors.append(f"{path}: unexpectedly contains metria")
-        if any(name.startswith("turboquant/") for name in names):
-            errors.append(f"{path}: unexpectedly contains turboquant")
-        if any(name.startswith("kv_fidelity/tests/") for name in names):
-            errors.append(f"{path}: unexpectedly contains KV Fidelity tests")
-    elif "turboquant/__init__.py" in names:
-        errors.extend(_metadata(path, names, expected_name="turboquant-reference"))
-        if any(name.startswith("metria/") for name in names):
-            errors.append(f"{path}: unexpectedly contains metria")
-        if any(name.startswith("kv_fidelity/") for name in names):
-            errors.append(f"{path}: unexpectedly contains kv_fidelity")
-        if any("/tests/" in name or name.startswith("tests/") for name in names):
-            errors.append(f"{path}: unexpectedly contains tests")
     else:
-        errors.append(f"{path}: wheel contains no recognized Metria workspace package")
+        errors.append(f"{path}: wheel is not the Metria distribution")
 
     if any(name.startswith("refract/") for name in names):
         errors.append(f"{path}: unexpectedly contains refract")
