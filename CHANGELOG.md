@@ -5,6 +5,20 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Check speculative decoding distribution preservation (#287, staged).
+  `metria formal check-speculative` enumerates the branches of one-step
+  rejection sampling with exact rationals. Its output equals the target for
+  all 784 distribution pairs on a 3-outcome grid, including zero-support,
+  `p == q` and boundary cases. The processed (top-k / top-p) target is the
+  one preserved.
+  - Inverted-ratio, target-residual, absolute-residual, unprocessed-residual
+    and missing-zero-guard mutants each yield a witness.
+  - A two-token induction check passes, and a stale-draft mutant fails.
+  - The exact deviation of a float64 implementation is reported separately
+    from the ideal proof.
+  - Empirical sample agreement is approximate and never equality.
+  - Implementation claims stay blocked without verified engine
+    correspondence.
 - Integrate kernel equivalence evidence (#286, staged).
   - A backend-neutral `metria.kernel_contract.v1` records:
     - the claim (exact equivalence, refinement, bounded numerical, memory
