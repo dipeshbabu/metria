@@ -52,3 +52,37 @@ Plans are one-factor experiments for you to review and run:
 Each plan states which findings it addresses and an estimated request count.
 Diagnosis never asserts a root cause, edits a recipe, runs an experiment or
 changes a deployment.
+
+## Follow-up recipes (endpoint changes)
+
+To turn the plans into recipes you can review and run, pass the recipe that
+produced the bundle:
+
+```bash
+metria diagnose metria-verification --recipe .metria/change.json --emit-follow-ups follow-ups
+```
+
+This writes a new directory containing one recipe per plan that a recipe
+can express, plus a `follow-ups.json` lineage file:
+
+| Plan | Recipe |
+|---|---|
+| `a_a_baseline` | The candidate declares the reference's configuration. Point the candidate URL at a second reference replica, or at the same server. |
+| `isolate_<key>` | The candidate differs from the reference only in `<key>`. Deploy that candidate before running. |
+| `sequential_only` | The same comparison without the concurrency pass. |
+
+Plans that a recipe cannot express, such as aligning the server's numerics
+environment, are listed as `manual` with the reason.
+
+**Safeguards.**
+
+- The bundle is re-validated first. Invalid or tampered evidence produces no
+  recipes.
+- The recipe's digest must match the bundle's `recipe_digest`, so recipes are
+  never built from stale or unknown evidence.
+- Each generated recipe is re-validated, with `comparison.vary`, the analyses
+  and the trial policy derived again. The lineage lists the exact recipe
+  paths that changed, its digest, and the estimated request budget.
+
+The original bundle and its verdict are never changed, and Metria never runs,
+deploys or schedules follow-ups.
