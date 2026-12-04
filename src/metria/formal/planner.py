@@ -122,7 +122,8 @@ def _treatments(run: Any) -> dict[str, Any]:
             config: Mapping[str, Any] = raw if isinstance(raw, Mapping) else {}
             result[row["name"]] = None
             for key, value in config.items():
-                result[f"{row['name']}.{key}"] = value
+                if key not in _PLUMBING:
+                    result[f"{row['name']}.{key}"] = _digest(value)
     return result
 
 
@@ -144,13 +145,15 @@ def declared_changes(recipe: Mapping[str, Any]) -> list[str]:
 
 
 def _settings(run: Any) -> dict[str, Any]:
-    """A run's runtime settings with operator declarations flattened in."""
+    """Digests of a run's runtime settings, operator declarations flattened in."""
 
     runtime = dict((run.get("runtime") if isinstance(run, Mapping) else None) or {})
     declared = runtime.pop("declared", None)
     if isinstance(declared, Mapping):
         runtime.update(declared)
-    return runtime
+    # Only digests are compared, and plumbing (which may name credentials) is
+    # never read, so no configured value can reach the plan or its output.
+    return {k: _digest(v) for k, v in runtime.items() if k not in _PLUMBING}
 
 
 def _digest(value: Any) -> str:

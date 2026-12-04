@@ -255,6 +255,25 @@ def test_endpoint_declarations_and_plumbing():
     assert fp.declared_changes({}) == []
 
 
+def test_configured_values_never_reach_the_plan():
+    secret = "never-printed-credential-name"
+    runs = [
+        {
+            "runtime": {"api_key_env": secret, "max_num_seqs": 8},
+            "treatments": [
+                {"name": "fp8", "config": {"api_key_env": secret, "scale": 1}}
+            ],
+        },
+        {
+            "runtime": {"api_key_env": secret + "2", "max_num_seqs": 16},
+            "treatments": [{"name": "fp8", "config": {"api_key_env": "x", "scale": 2}}],
+        },
+    ]
+    changes = fp.declared_changes({"study": {"runs": runs}})
+    assert changes == ["fp8.scale", "max_num_seqs"]
+    assert secret not in json.dumps(changes)
+
+
 @pytest.mark.parametrize(
     ("mutate", "match"),
     [
