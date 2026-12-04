@@ -160,12 +160,22 @@ def compare_task_checks(
     paired, paired_values = paired_comparison(
         left["checks"], right["checks"], _categories(reference)
     )
+    from .category_quality import summarize as category_summary
+
+    category, category_values = category_summary(
+        left["checks"],
+        right["checks"],
+        _categories(reference),
+        configured_prompts=left["configured_prompts"],
+        total_prompts=left["total_prompts"],
+    )
     values = {
         "reference_task_pass_rate": left_value,
         "candidate_task_pass_rate": right_value,
         "task_pass_rate_delta": right_value - left_value,
         **bounds,
         **paired_values,
+        **category_values,
     }
     evidence = {
         "status": "available",
@@ -177,6 +187,7 @@ def compare_task_checks(
         "candidate_passed": right["passed"],
         "interval": interval,
         "paired": paired,
+        "category_quality": category,
         "failed_candidate_checks": [
             {
                 key: row[key]

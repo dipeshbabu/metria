@@ -159,6 +159,35 @@ regress. Its simulated coverage, and the McNemar test's type-I error and
 power, are kept in `artifacts/qualification/paired-quality/exact.json`.
 Regenerate them with `tools/qualification/paired_exact_simulation.py`.
 
+#### Category floors and check coverage
+
+Categories come from the workload's prompt `category` fields. Four targets
+(method `metria.category_quality`, version `1`) let a policy look beyond the
+overall pass rate:
+
+| Target | Meaning |
+|---|---|
+| `quality.worst_category_pass_rate` | The candidate's pass rate in its weakest category |
+| `quality.worst_category_delta` | The largest per-category drop from the reference |
+| `quality.min_category_prompts` | The fewest independent prompts in any category |
+| `quality.check_coverage` | Prompts with configured checks, divided by all prompts |
+
+They **fail closed**. If no prompt declares a category, or any prompt with
+checks has none, the category metrics are withheld, and criteria on them
+return `INSUFFICIENT_EVIDENCE`. So an incomplete category set never stands in
+for the whole workload. Prompts without checks never count as successes;
+require `quality.check_coverage` of `1.0` to insist that every prompt is
+checked.
+
+```json
+{"target": "quality.worst_category_pass_rate", "version": "1", "unit": "fraction", "min": 0.9},
+{"target": "quality.min_category_prompts", "version": "1", "unit": "count", "min": 20},
+{"target": "quality.check_coverage", "version": "1", "unit": "fraction", "min": 1.0}
+```
+
+Per-category rates are descriptive and carry no interval. Use the paired
+targets above for inferential claims. This is not a universal quality score.
+
 #### Planning the number of prompts
 
 `metria trial-design` estimates the independent prompts that a paired
