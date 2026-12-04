@@ -265,6 +265,7 @@ class EndpointSession:
     invocations: list[dict[str, Any]] = field(default_factory=list)
     concurrent_invocations: list[dict[str, Any]] = field(default_factory=list)
     streaming_invocations: list[dict[str, Any]] = field(default_factory=list)
+    scheduled_invocations: list[dict[str, Any]] = field(default_factory=list)
     chat: Any = None
     collector: CollectorSession | None = None
 
@@ -402,6 +403,26 @@ class EndpointSession:
             rows.append(row)
         self.concurrent_invocations.extend(rows)
         return [tokens for tokens, _ in results], rows
+
+    def infer_timed(
+        self, request: InferenceRequest
+    ) -> tuple[tuple[int, ...], dict[str, Any]]:
+        """One request on a private connection, for an arrival schedule.
+
+        Safe to call from several threads; each call is logged separately from
+        the sequential and concurrent passes.
+        """
+
+        if self.tokenize is None:
+            raise RuntimeError("scheduled arrivals need a token-ID flavor")
+        body, prompt_ids = self._body(request, False)
+        if prompt_ids is None:  # pragma: no cover - guarded above
+            raise RuntimeError("scheduled arrivals require token-ID prompts")
+        tokens, row = self._concurrent_one((body, prompt_ids))
+        row.pop("started_ns", None)
+        row.pop("finished_ns", None)
+        self.scheduled_invocations.append(dict(row))
+        return tokens, row
 
     def infer_stream(
         self, request: InferenceRequest
@@ -564,6 +585,9 @@ class EndpointAdapter:
             ],
             "concurrent_invocations": [
                 dict(row) for row in session.concurrent_invocations
+            ],
+            "scheduled_invocations": [
+                dict(row) for row in session.scheduled_invocations
             ],
             **collector,
         }

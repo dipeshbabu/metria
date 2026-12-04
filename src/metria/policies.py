@@ -289,6 +289,28 @@ def _invariance_targets() -> dict[str, _Target]:
     }
 
 
+def _arrival_targets() -> dict[str, _Target]:
+    from .measurements import arrival_schedule as arrivals
+
+    return {
+        "arrival." + name: _Target(
+            name="arrival." + name,
+            kind="number",
+            unit=definition.unit,
+            metric=definition,
+            aggregation="derived",
+            version=arrivals.VERSION,
+            analysis=arrivals.NAME,
+            analysis_version=arrivals.VERSION,
+            evidence_schema=arrivals.COMPARISON_SCHEMA,
+            domain_min=0.0,
+            domain_max=None if definition.unit == "ratio" else 1.0,
+            qualification="staged",
+        )
+        for name, definition in arrivals.DEFINITIONS.items()
+    }
+
+
 def _streaming_targets() -> dict[str, _Target]:
     from .measurements import streaming_latency as stream
 
@@ -321,6 +343,7 @@ _TARGETS = MappingProxyType(
         **_divergence_targets(),
         **_invariance_targets(),
         **_streaming_targets(),
+        **_arrival_targets(),
     }
 )
 

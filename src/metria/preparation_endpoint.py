@@ -87,6 +87,7 @@ def _workload(
     staged_distributions: bool,
     concurrency: tuple[int, int] | None,
     streaming: Mapping[str, Any] | None,
+    arrival: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     config: dict[str, Any] = {
         "prompts": tuple(prompts),
@@ -102,6 +103,8 @@ def _workload(
         }
     if streaming is not None:
         config["streaming"] = dict(streaming)
+    if arrival is not None:
+        config["arrival"] = dict(arrival)
     return config
 
 
@@ -133,6 +136,7 @@ def prepare_endpoint_recipe(
     chat_template: bool = False,
     collector: Mapping[str, Any] | None = None,
     streaming: Mapping[str, Any] | None = None,
+    arrival: Mapping[str, Any] | None = None,
 ) -> StudyRecipe:
     from .verification_endpoint import (
         analyses,
@@ -148,6 +152,7 @@ def prepare_endpoint_recipe(
         staged_distributions,
         None if concurrency is None else (concurrency, concurrency_rounds),
         streaming,
+        arrival,
     )
     model = {
         "id": model_id,
@@ -285,6 +290,39 @@ def add_endpoint_parser(subparsers: Any) -> None:
     stream.add_argument("--streaming-rounds", type=int)
     stream.add_argument("--slo-ttft", type=float, help="TTFT SLO in seconds")
     stream.add_argument("--slo-e2e", type=float, help="end-to-end SLO in seconds")
+    load = parser.add_argument_group(
+        "arrival schedule (staged)",
+        "after sequential trials, send the same planned arrival schedule to both "
+        "deployments and compare latency and errors; late dispatch is exposed",
+    )
+    load.add_argument("--arrival-profile", choices=("uniform", "poisson"))
+    load.add_argument("--arrival-rate", type=float, help="requests per second")
+    load.add_argument("--arrival-requests", type=int, help="number of arrivals")
+    load.add_argument("--arrival-seed", type=int, help="poisson generator seed")
+    load.add_argument("--arrival-max-in-flight", type=int, default=8)
+    load.add_argument(
+        "--arrival-tolerance", type=float, default=0.05, help="allowed lateness (s)"
+    )
+
+
+def _arrival_options(args: Any) -> dict[str, Any] | None:
+    if args.arrival_profile is None:
+        if any(
+            v is not None
+            for v in (args.arrival_rate, args.arrival_requests, args.arrival_seed)
+        ):
+            raise ValueError("arrival options require --arrival-profile")
+        return None
+    options: dict[str, Any] = {
+        "profile": args.arrival_profile,
+        "rate_per_second": args.arrival_rate,
+        "requests": args.arrival_requests,
+        "max_in_flight": args.arrival_max_in_flight,
+        "tolerance_seconds": args.arrival_tolerance,
+    }
+    if args.arrival_seed is not None:
+        options["seed"] = args.arrival_seed
+    return options
 
 
 def _streaming_options(args: Any) -> dict[str, Any] | None:
@@ -367,6 +405,7 @@ def prepare_endpoint_command(args: Any, stdout: TextIO) -> int:
         chat_template=args.chat_template,
         collector=_collector_options(args),
         streaming=_streaming_options(args),
+        arrival=_arrival_options(args),
     )
     _write_atomic(args.output, study_recipe_to_json(recipe) + "\n")
     stdout.write(f"Prepared {args.output}\nRecipe: {study_recipe_digest(recipe)}\n")
