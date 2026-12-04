@@ -5,6 +5,15 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add category-level quality policies and check coverage (#247 step 2).
+  The new method `metria.category_quality` v1 adds four targets:
+  `quality.worst_category_pass_rate`, `quality.worst_category_delta`,
+  `quality.min_category_prompts` and `quality.check_coverage`.
+  - They fail closed: with no declared categories, or any uncategorized
+    prompt with checks, the category metrics are withheld.
+  - Prompts without checks never count as successes.
+  - Existing check contracts, report IDs and the paired method are
+    unchanged.
 - Model-check single-worker scheduling and the request lifecycle (#288,
   staged). `metria formal check-scheduler` explores a bounded model of
   admission, batching, prefill and decode with KV block growth, preemption,

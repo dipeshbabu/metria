@@ -197,6 +197,19 @@ _TARGETS = MappingProxyType(
                     "quality.paired_regression_rate_upper_bound",
                     "task_regression_rate_upper",
                 ),
+                _impact_target("quality.check_coverage", "task_check_coverage"),
+                _impact_target(
+                    "quality.worst_category_pass_rate",
+                    "candidate_worst_category_pass_rate",
+                ),
+                _impact_target(
+                    "quality.worst_category_delta",
+                    "worst_category_pass_rate_delta",
+                    lower=-1,
+                ),
+                _impact_target(
+                    "quality.min_category_prompts", "min_category_prompts", upper=None
+                ),
                 _impact_target(
                     "performance.candidate_latency_seconds",
                     "candidate_latency_seconds",
