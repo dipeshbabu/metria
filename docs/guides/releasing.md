@@ -8,15 +8,8 @@ tag/CI validation, Trusted Publishing, clean installs, and signed provenance.
 The former standalone KV Fidelity publication plan in
 [issue #13](https://github.com/dipeshbabu/metria/issues/13) is superseded by
 [unification #146](https://github.com/dipeshbabu/metria/issues/146). There is no
-separate KV Fidelity upload or tag to create. Its local compatibility bridge is
-not a publishable product. Keep source/report compatibility and attribution
-according to the [migration guide](unified-fidelity.md) and
-[package identity record](../../components/kv-fidelity/PACKAGE-IDENTITY.md).
-
-TurboQuant Reference remains source-only and uses
-[immutable Git revisions](turboquant-reference-lifecycle.md). CI continues to
-build and test local distributions and their licenses/assets. A source-only
-component does not require a PyPI publisher or deployment approval.
+separate KV Fidelity upload or tag to create. Keep report compatibility and
+attribution according to the [migration guide](unified-fidelity.md).
 
 All releases follow the [third-party material and provenance policy](../maintainers/third-party-material.md).
 Preserve historical results and component method versions independently of the

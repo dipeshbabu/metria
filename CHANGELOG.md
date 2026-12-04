@@ -5,6 +5,16 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Remove the `components/` workspace: `turboquant-reference` (the source-only
+  NumPy TurboQuant research implementation) and `kv-fidelity` (a
+  compatibility bridge that only forwarded `kv_fidelity` imports to
+  `metria.fidelity`), plus the TurboQuant validators in `tools/validation`.
+  Use `metria.fidelity` and `metria fidelity`; saved `kv_fidelity.report.*`
+  schemas, method versions, the `kv-fidelity` cache path and the TurboQuant
+  capability check and hardware diagnostics in `metria` are unchanged. The
+  fidelity and diagnostic tests moved into `metria_tests` with their
+  coverage gates, and CI now builds and checks only the `metria`
+  distribution.
 - Remove the pre-Metria TurboQuant research record from the working tree:
   `research/` (papers, investigations, archived plans) and its raw
   artifacts (legacy benchmark logs and their provenance manifests,

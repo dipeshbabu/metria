@@ -10,11 +10,6 @@ supported-markers = [
 ]
 
 [manifest]
-members = [
-    "kv-fidelity",
-    "metria",
-    "turboquant-reference",
-]
 constraints = [
     { name = "filelock", specifier = ">=4.2.1" },
     { name = "setuptools", specifier = ">=84.1.0" },
@@ -777,88 +772,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/43/4b/674af6ef2f97d56f0
 wheels = [
     { url = "https://files.pythonhosted.org/packages/81/db/e655086b7f3a705df045bf0933bdd9c2f79bb3c97bfef1384598bb79a217/keyring-25.7.0-py3-none-any.whl", hash = "sha256:be4a0b195f149690c166e850609a477c532ddbfbaed96a404d4e43f8d5e2689f", size = 39160, upload-time = "2025-11-16T16:26:08.402Z" },
 ]
-
-[[package]]
-name = "kv-fidelity"
-version = "0.3.5.dev0"
-source = { editable = "components/kv-fidelity" }
-dependencies = [
-    { name = "metria" },
-]
-
-[package.optional-dependencies]
-benchmarks = [
-    { name = "filelock" },
-    { name = "numpy" },
-    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "torch" },
-    { name = "transformers" },
-]
-dev = [
-    { name = "build" },
-    { name = "coverage" },
-    { name = "numpy" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "twine" },
-]
-full = [
-    { name = "filelock" },
-    { name = "mlx", marker = "sys_platform == 'darwin'" },
-    { name = "mlx-lm", marker = "sys_platform == 'darwin'" },
-    { name = "requests" },
-    { name = "transformers" },
-]
-mlx = [
-    { name = "filelock" },
-    { name = "mlx", marker = "sys_platform == 'darwin'" },
-    { name = "mlx-lm", marker = "sys_platform == 'darwin'" },
-]
-research = [
-    { name = "numpy" },
-    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-]
-sglang = [
-    { name = "filelock" },
-    { name = "requests" },
-    { name = "transformers" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "build", marker = "extra == 'dev'", specifier = ">=1.0" },
-    { name = "coverage", marker = "extra == 'dev'", specifier = ">=7.15.3" },
-    { name = "filelock", marker = "extra == 'benchmarks'", specifier = ">=4.2.1" },
-    { name = "filelock", marker = "extra == 'full'", specifier = ">=4.2.1" },
-    { name = "filelock", marker = "extra == 'mlx'", specifier = ">=4.2.1" },
-    { name = "filelock", marker = "extra == 'sglang'", specifier = ">=4.2.1" },
-    { name = "metria", editable = "." },
-    { name = "mlx", marker = "sys_platform == 'darwin' and extra == 'full'", specifier = ">=0.29.4" },
-    { name = "mlx", marker = "sys_platform == 'darwin' and extra == 'mlx'", specifier = ">=0.29.4" },
-    { name = "mlx-lm", marker = "sys_platform == 'darwin' and extra == 'full'", specifier = ">=0.31" },
-    { name = "mlx-lm", marker = "sys_platform == 'darwin' and extra == 'mlx'", specifier = ">=0.31" },
-    { name = "numpy", marker = "extra == 'benchmarks'", specifier = ">=1.23" },
-    { name = "numpy", marker = "extra == 'dev'", specifier = ">=1.23" },
-    { name = "numpy", marker = "extra == 'research'", specifier = ">=1.23" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0.3" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.0" },
-    { name = "requests", marker = "extra == 'full'", specifier = ">=2.33" },
-    { name = "requests", marker = "extra == 'sglang'", specifier = ">=2.33" },
-    { name = "scipy", marker = "extra == 'benchmarks'", specifier = ">=1.10" },
-    { name = "scipy", marker = "extra == 'dev'", specifier = ">=1.10" },
-    { name = "scipy", marker = "extra == 'research'", specifier = ">=1.10" },
-    { name = "tomli", marker = "python_full_version < '3.11' and extra == 'dev'", specifier = ">=2.0" },
-    { name = "torch", marker = "extra == 'benchmarks'", specifier = ">=2.13" },
-    { name = "transformers", marker = "extra == 'benchmarks'", specifier = ">=5.3" },
-    { name = "transformers", marker = "extra == 'full'", specifier = ">=5.3" },
-    { name = "transformers", marker = "extra == 'sglang'", specifier = ">=5.3" },
-    { name = "twine", marker = "extra == 'dev'", specifier = ">=5.0" },
-]
-provides-extras = ["mlx", "sglang", "full", "research", "benchmarks", "dev"]
 
 [[package]]
 name = "librt"
@@ -2433,43 +2346,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/ee/9f/c5201d42a484c061e
 wheels = [
     { url = "https://files.pythonhosted.org/packages/51/e9/3a7820be2bb0fe53b6bc9c3be26d3d1158004e4c3ab953aa6840b955b1e9/truststore-0.10.5-py3-none-any.whl", hash = "sha256:9aaaedaefaf06d8b206278cf8b5012bc897f485a874503501e12d776df78951c", size = 19017, upload-time = "2026-10-12T22:27:30.377Z" },
 ]
-
-[[package]]
-name = "turboquant-reference"
-version = "0.1.0"
-source = { editable = "components/turboquant-reference" }
-dependencies = [
-    { name = "numpy" },
-    { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
-    { name = "scipy", version = "1.18.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-]
-
-[package.optional-dependencies]
-bench = [
-    { name = "filelock" },
-    { name = "torch" },
-    { name = "transformers" },
-]
-dev = [
-    { name = "build" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "twine" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "build", marker = "extra == 'dev'", specifier = ">=1.0" },
-    { name = "filelock", marker = "extra == 'bench'", specifier = ">=4.2.1" },
-    { name = "numpy", specifier = ">=1.23" },
-    { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0.3" },
-    { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=4.0" },
-    { name = "scipy", specifier = ">=1.10" },
-    { name = "torch", marker = "extra == 'bench'", specifier = ">=2.13" },
-    { name = "transformers", marker = "extra == 'bench'", specifier = ">=5.14.1" },
-    { name = "twine", marker = "extra == 'dev'", specifier = ">=7.0.0" },
-]
-provides-extras = ["dev", "bench"]
 
 [[package]]
 name = "twine"

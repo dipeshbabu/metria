@@ -172,5 +172,4 @@ nav:
           - Repository settings: maintainers/repository-settings.md
           - Publish Metria: guides/releasing-metria.md
           - Component releases: guides/releasing.md
-          - Reference component lifecycle: guides/turboquant-reference-lifecycle.md
           - Third-party material: maintainers/third-party-material.md

@@ -71,7 +71,7 @@ def _path_labels(filename: str) -> set[str]:
         labels.update(("documentation", "area:documentation"))
     if filename.startswith(("metria_tests/", "tests/")) or "tests" in parts:
         labels.add("area:testing")
-    if filename.startswith(("components/kv-fidelity/", "src/metria/fidelity/")):
+    if filename.startswith("src/metria/fidelity/"):
         labels.add("component:kv-fidelity")
     if filename.startswith(".github/workflows/"):
         labels.add("github_actions")

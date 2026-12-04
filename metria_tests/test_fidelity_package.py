@@ -1,5 +1,6 @@
-"""Exercise the unified command/API and the source-only compatibility bridge."""
+"""Exercise the unified fidelity command and API."""
 
+import importlib.util
 from importlib import import_module, resources
 from io import StringIO
 
@@ -28,7 +29,7 @@ def test_fidelity_commands_use_the_metria_frontend(arguments, expected):
     assert expected in output.getvalue()
 
 
-def test_legacy_source_imports_resolve_to_the_same_implementation():
+def test_fidelity_lives_only_in_metria():
     for suffix in (
         "measurement_math",
         "contracts",
@@ -36,9 +37,9 @@ def test_legacy_source_imports_resolve_to_the_same_implementation():
         "axes.trajectory",
         "cli",
     ):
-        legacy = import_module("kv_fidelity." + suffix)
-        canonical = import_module("metria.fidelity." + suffix)
-        assert legacy is canonical
+        assert import_module("metria.fidelity." + suffix)
+    # The source-only kv_fidelity compatibility bridge has been removed.
+    assert importlib.util.find_spec("kv_fidelity") is None
     assert approximate_topk_kl({1: -0.5}, {1: -0.5}) == 0.0
 
 

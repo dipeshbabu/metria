@@ -2,8 +2,6 @@
 # requires-python = ">=3.10,<3.11"
 # dependencies = [
 #   "metria",
-#   "kv-fidelity",
-#   "turboquant-reference",
 #   "pytest>=9.0.3",
 #   "pytest-cov>=4.0",
 #   "coverage>=7.16.2",
@@ -14,8 +12,6 @@
 # ]
 # [tool.uv.sources]
 # metria = { path = "../..", editable = true }
-# kv-fidelity = { path = "../../components/kv-fidelity", editable = true }
-# turboquant-reference = { path = "../../components/turboquant-reference", editable = true }
 # ///
 """Keep core Python 3.10 checks isolated from native/backend maintenance stacks."""
 

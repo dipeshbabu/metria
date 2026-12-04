@@ -79,8 +79,8 @@ repos:
         language: system
         files: |
           (?x)^(
-              (src/metria/|components/(kv-fidelity|turboquant-reference)/src/|tools/).*\.pyi?
-              | (components/(kv-fidelity|turboquant-reference)/)?pyproject\.toml
+              (src/metria/|tools/).*\.pyi?
+              | pyproject\.toml
               | \.pre-commit-config\.yaml
               | uv\.lock
           )$

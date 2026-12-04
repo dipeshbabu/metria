@@ -104,7 +104,7 @@ def test_repository_checker_rejects_missing_licenses_and_tampered_artifacts(tmp_
     checker = runpy.run_path(str(root / "tools/maintenance/check_provenance.py"))[
         "check_repository"
     ]
-    for directory in ("", "components/kv-fidelity", "components/turboquant-reference"):
+    for directory in ("",):
         for filename in ("LICENSE", "NOTICE"):
             destination = tmp_path / directory / filename
             destination.parent.mkdir(parents=True, exist_ok=True)
