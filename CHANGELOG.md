@@ -5,6 +5,20 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Model-check a distributed KV-transfer ownership protocol (#289,
+  staged). `metria formal check-distributed` checks the prefill-to-decode
+  hand-off: epochs, acknowledgements, idempotent resend, and a dropping,
+  duplicating and reordering network, plus coordinator aborts and detected
+  decode crashes.
+  - Safety: no premature free, duplicate commit, stale commit or
+    cross-request mix.
+  - Conditional liveness: progress remains possible once failures stop.
+  - The correct protocol holds over 173,056 states.
+  - Seven faulty variants, including a no-resend no-progress case, yield
+    `dist-` witnesses that replay with #283, now generalized to registered
+    models.
+  - Other topologies are unsupported, and a native qualification recipe is
+    documented.
 - Add category-level quality policies and check coverage (#247 step 2).
   The new method `metria.category_quality` v1 adds four targets:
   `quality.worst_category_pass_rate`, `quality.worst_category_delta`,
