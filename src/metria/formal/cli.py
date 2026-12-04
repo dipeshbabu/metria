@@ -101,6 +101,84 @@ def add_formal_parser(subparsers: Any) -> None:
     kv.add_argument("--max-states", type=int, default=500_000)
     kv.add_argument("--output", type=Path, help="new directory for retained evidence")
     kv.add_argument("--json", dest="json_output", action="store_true")
+    trace = commands.add_parser(
+        "check-kv-trace", help="replay a recorded KV-cache trace against the model"
+    )
+    trace.add_argument("trace", type=Path, help="metria.kv_cache_trace.v1 document")
+    trace.add_argument(
+        "--output", type=Path, help="new directory for retained evidence"
+    )
+    trace.add_argument("--json", dest="json_output", action="store_true")
+    record = commands.add_parser(
+        "record-kv-trace", help="record a trace from the CPU reference allocator"
+    )
+    record.add_argument("--seed", type=int, default=0)
+    record.add_argument("--steps", type=int, default=300)
+    record.add_argument("--blocks", type=int, default=6)
+    record.add_argument("--fault", default="none", help="none or an injected fault")
+    record.add_argument(
+        "--drop-every", type=int, default=0, help="drop every n-th event"
+    )
+    record.add_argument("--output", type=Path, required=True, help="new trace file")
+    record.add_argument(
+        "--overhead", action="store_true", help="also measure recording overhead"
+    )
+
+
+def _write_evidence(output: Path, documents: dict[str, Any]) -> None:
+    if output.exists():
+        raise FileExistsError("output already exists; choose a new directory")
+    output.mkdir(parents=True)
+    for name, value in documents.items():
+        (output / name).write_bytes((canonical_json(value) + "\n").encode())
+
+
+def _check_trace(args: Any, stdout: TextIO) -> int:
+    from . import kv_trace
+
+    report = kv_trace.check_trace(_read(args.trace))
+    obligation, result = kv_trace.documents(report)
+    if args.output is not None:
+        _write_evidence(
+            args.output,
+            {
+                "obligation.json": obligation,
+                "result.json": result,
+                "report.json": report,
+            },
+        )
+    if args.json_output:
+        stdout.write(canonical_json({"report": report, "result": result}) + "\n")
+    else:
+        stdout.write(
+            f"{report['status']}: {result['status']} ({report['replayed']} of "
+            f"{report['events']} events replayed, profile {report['profile_status']})\n"
+        )
+        for reason in report["completeness"]["reasons"]:
+            stdout.write(f"incomplete: {reason}\n")
+        for violation in report["violations"]:
+            stdout.write(f"violated: {violation}\n")
+    return {"BOUNDED_PASS": 0, "COUNTEREXAMPLE": 1}.get(result["status"], 3)
+
+
+def _record_trace(args: Any, stdout: TextIO) -> int:
+    from . import kv_reference
+
+    if args.output.exists():
+        raise FileExistsError("output already exists; choose a new file")
+    trace = kv_reference.run_workload(
+        args.seed, args.steps, args.blocks, args.fault, args.drop_every
+    )
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_bytes((canonical_json(trace) + "\n").encode())
+    stdout.write(f"recorded {len(trace['events'])} events to {args.output}\n")
+    if args.overhead:
+        cost = kv_reference.measure_overhead(args.seed, args.steps)
+        stdout.write(
+            f"overhead: {cost['ns_per_event']:.0f} ns/event "
+            f"(x{cost['overhead_ratio']:.2f} of the unrecorded run)\n"
+        )
+    return 0
 
 
 def _plan(args: Any, stdout: TextIO) -> int:
@@ -136,15 +214,14 @@ def _check_kv(args: Any, stdout: TextIO) -> int:
     report = kv_model.check(args.variant, bounds)
     obligation, result = kv_model.documents(report)
     if args.output is not None:
-        if args.output.exists():
-            raise FileExistsError("output already exists; choose a new directory")
-        args.output.mkdir(parents=True)
-        for name, value in (
-            ("obligation.json", obligation),
-            ("result.json", result),
-            ("report.json", report),
-        ):
-            (args.output / name).write_bytes((canonical_json(value) + "\n").encode())
+        _write_evidence(
+            args.output,
+            {
+                "obligation.json": obligation,
+                "result.json": result,
+                "report.json": report,
+            },
+        )
     if args.json_output:
         stdout.write(canonical_json({"report": report, "result": result}) + "\n")
     else:
@@ -223,6 +300,10 @@ def formal_command(args: Any, stdout: TextIO) -> int:
         return _check_gate(args, stdout)
     if args.formal_command == "plan":
         return _plan(args, stdout)
+    if args.formal_command == "check-kv-trace":
+        return _check_trace(args, stdout)
+    if args.formal_command == "record-kv-trace":
+        return _record_trace(args, stdout)
     if args.formal_command == "inspect":
         return _inspect(args, stdout)
     if args.formal_command == "verify":

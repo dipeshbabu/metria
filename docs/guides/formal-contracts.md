@@ -285,3 +285,34 @@ are 0 for PROVED, 1 for COUNTEREXAMPLE and 3 when the state limit is reached
 an engine's implementation until a correspondence check relates the two. The
 specification, bounds, assumptions and retained results are in
 [`artifacts/formal/kv-cache`](../../artifacts/formal/kv-cache/README.md).
+
+## Checking runtime traces against the KV-cache model (staged)
+
+A model proof says nothing about a real engine. `metria formal check-kv-trace`
+connects the two for **one observed run**. It replays an ordered
+`metria.kv_cache_trace.v1` trace of cache events (start, allocate, append,
+prefix hit, read begin and end, complete, cancel, preempt, evict) against the
+model's transition relation. Recorded reference counts and generations must
+match the model.
+
+```bash
+metria formal record-kv-trace --seed 0 --output trace.json   # CPU reference allocator
+metria formal check-kv-trace trace.json --output evidence/
+```
+
+| Status | Result | Exit |
+|---|---|---|
+| `conforms` | BOUNDED_PASS, `scope: operation` | 0 |
+| `counterexample` | COUNTEREXAMPLE at the first event the model forbids | 1 |
+| `incomplete` | UNKNOWN: capture not complete, dropped events or sequence gaps | 3 |
+| `unsupported` | UNSUPPORTED: the runtime profile's adapter is not qualified | 3 |
+
+Conformance is evidence about one run. It is not implementation refinement,
+so it cannot meet an `implementation`-scope requirement, and the model-scope
+proof cannot meet an `operation` requirement. Only the CPU reference profile
+is qualified. The vLLM v1 `BlockPool` mapping is documented but stays staged
+until an adapter is qualified on retained engine traces.
+
+The correspondence table, exclusions, injected-fault and event-loss results,
+and recording overhead are in
+[`artifacts/formal/kv-trace`](../../artifacts/formal/kv-trace/README.md).
