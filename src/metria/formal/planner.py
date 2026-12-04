@@ -295,7 +295,7 @@ def plan(
 ) -> dict[str, Any]:
     """A deterministic plan: classes, obligations in dependency order, status."""
 
-    trusted = validate_profile(profile)
+    release_rules = validate_profile(profile)
     by_class = group(declared)
     blocked: list[str] = []
     review: list[str] = []
@@ -303,13 +303,15 @@ def plan(
         blocked.append(f"undeclared observed difference: {key}")
     if "unknown" in by_class:
         message = "unknown change: " + ", ".join(by_class["unknown"])
-        (review if trusted["unknown_change"] == "review" else blocked).append(message)
+        (review if release_rules["unknown_change"] == "review" else blocked).append(
+            message
+        )
     inconclusive = False
     selected: dict[str, dict[str, Any]] = {}
     for name in sorted(by_class):
         if name == "unknown":
             continue
-        rule = trusted["rules"].get(name)
+        rule = release_rules["rules"].get(name)
         if rule is None:
             blocked.append(f"no trusted rule for change class {name}")
             continue
@@ -334,8 +336,8 @@ def plan(
     hints = sorted({classify(h) for h in advisory_hints} - set(by_class))
     return {
         "schema": PLAN_SCHEMA,
-        "profile_version": trusted["version"],
-        "profile_sha256": _digest(trusted),
+        "profile_version": release_rules["version"],
+        "profile_sha256": _digest(release_rules),
         "status": status,
         "change_classes": [
             {"change_class": name, "keys": keys}
