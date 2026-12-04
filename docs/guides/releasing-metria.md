@@ -2,8 +2,7 @@
 
 The unified release is `metria==0.1.7`, classified as Alpha. It includes
 `metria.fidelity` and the qualified verification profiles listed in the
-[release notes](../releases/0.1.7.md). TurboQuant Reference remains source-only;
-KV Fidelity has no separate publication workflow.
+[release notes](../releases/0.1.7.md). Fidelity methods ship in the Metria package.
 The original first-release decision is recorded in
 [issue #109](https://github.com/dipeshbabu/metria/issues/109).
 

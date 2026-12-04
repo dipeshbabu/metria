@@ -1,14 +1,18 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/dipeshbabu/metria/main/docs/assets/metria-tab.svg" alt="" width="56" height="56">
+</p>
+
 <h1 align="center">Metria</h1>
 
 <p align="center">
-  Test inference changes before you ship them.
+  Verify LLM inference changes before you ship.
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/metria/"><img alt="PyPI" src="https://img.shields.io/pypi/v/metria?style=flat-square&amp;color=3ECF8E"></a>
-  <a href="https://github.com/dipeshbabu/metria/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/dipeshbabu/metria/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;color=3ECF8E"></a>
-  <a href="https://github.com/dipeshbabu/metria/actions/workflows/metria-core.yml"><img alt="Metria core" src="https://img.shields.io/github/actions/workflow/status/dipeshbabu/metria/metria-core.yml?branch=main&amp;style=flat-square&amp;label=core&amp;color=3ECF8E"></a>
-  <a href="https://github.com/dipeshbabu/metria/blob/main/LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-3ECF8E?style=flat-square"></a>
+  <a href="https://pypi.org/project/metria/"><img alt="PyPI" src="https://img.shields.io/pypi/v/metria?style=flat-square&amp;labelColor=172032&amp;color=657083"></a>
+  <a href="https://github.com/dipeshbabu/metria/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/dipeshbabu/metria/ci.yml?branch=main&amp;style=flat-square&amp;label=CI&amp;labelColor=172032"></a>
+  <a href="https://github.com/dipeshbabu/metria/actions/workflows/metria-core.yml"><img alt="Metria core" src="https://img.shields.io/github/actions/workflow/status/dipeshbabu/metria/metria-core.yml?branch=main&amp;style=flat-square&amp;label=core&amp;labelColor=172032"></a>
+  <a href="https://github.com/dipeshbabu/metria/blob/main/LICENSE"><img alt="Apache-2.0 license" src="https://img.shields.io/badge/license-Apache--2.0-657083?style=flat-square&amp;labelColor=172032"></a>
 </p>
 
 ---

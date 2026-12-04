@@ -26,11 +26,12 @@ def test_issue_type_and_triage(title, expected):
     assert "needs triage" in labels
 
 
-def test_form_area_and_pull_paths_use_existing_taxonomy():
+@pytest.mark.parametrize("area", ["Fidelity measurements", "KV Fidelity"])
+def test_form_area_and_pull_paths_use_existing_taxonomy(area):
     issue = auto_labels.labels_for_item(
-        "[Bug]: failure", "### Affected area\r\n\r\nKV Fidelity\r\n"
+        "[Bug]: failure", f"### Affected area\r\n\r\n{area}\r\n"
     )
-    assert "component:kv-fidelity" in issue
+    assert "area:measurement" in issue
     labels = auto_labels.labels_for_item(
         "chore(deps): update tools",
         "",
@@ -118,9 +119,9 @@ def test_pull_request_paginates_files_and_never_fetches_contributor_code(monkeyp
         }
     }
     assert auto_labels.apply_labels(event, "owner/repo", "test-token") == [
+        "area:measurement",
         "area:runtime",
         "bug",
-        "component:kv-fidelity",
     ]
     assert [row[1] for row in calls[:2]] == [
         "/repos/owner/repo/pulls/43/files?per_page=100&page=1",

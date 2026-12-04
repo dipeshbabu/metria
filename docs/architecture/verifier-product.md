@@ -95,8 +95,7 @@ No adapter is added merely to increase the runtime count.
 | Area | Responsibility |
 |---|---|
 | Metria core | Verification, shared lifecycle, evidence, identity, capability/preflight, comparison, records, and result semantics. |
-| KV Fidelity | Built-in Metria fidelity methods with preserved method identities; the verifier exposes trajectory semantics and expert commands use `metria fidelity`. |
-| TurboQuant Reference | Independently versioned source-only research implementation, pinned by immutable repository revision. |
+| Fidelity methods | Built-in methods with preserved method identities. The verifier exposes trajectory comparisons and expert commands use `metria fidelity`. |
 | Explicit integrations | Optimization-specific support knowledge; generic core retains common evidence and capability semantics. |
 | Research and artifacts | Dated conclusions and retained evidence with provenance and limitations. |
 | Tools | Thin or specialized utilities using the owning libraries; no parallel runtime/evaluator architecture. |

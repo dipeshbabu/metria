@@ -15,8 +15,7 @@ body:
       label: Affected area
       options:
         - Metria core or CLI
-        - KV Fidelity
-        - TurboQuant reference
+        - Fidelity measurements
         - Diagnostics
         - Validation or benchmark tools
         - Packaging, CI, or release automation

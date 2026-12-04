@@ -1,7 +1,7 @@
 # Contributing to Metria
 
 Metria verifies reference/candidate inference changes. Changes should keep the
-published components, reproducible research record, and generated evidence
+published package, maintained guidance, and generated evidence
 clearly separated.
 
 ## Repository boundaries
@@ -43,9 +43,9 @@ uv run pre-commit install
 uv run pytest
 ```
 
-`uv` creates `.venv`, installs the Metria package, source compatibility bridge, and TurboQuant reference, and uses the shared
-lockfile. The install command registers the repository's fast checks as a Git
-pre-commit hook. Backend-specific KV Fidelity dependencies remain optional. Add
+`uv` creates `.venv` and installs Metria using the repository lockfile.
+`pre-commit install` registers the repository's fast checks as a Git hook.
+Backend dependencies for the integrated fidelity methods remain optional. Add
 only the extra needed for the backend under test; for example:
 
 ```bash
@@ -76,8 +76,8 @@ must update both `uv.lock` and `tools/ci/python310.py.lock`.
 Python code follows PEP 8. Ruff is the repository's formatter, linter, and
 import sorter. The root configuration targets Python 3.10 and uses an 88
 character line length. `E501` is intentionally left to the formatter instead
-of being reported as a separate lint error. Mypy checks all three package source
-trees and repository tools using Python 3.10 language assumptions. It is
+of being reported as a separate lint error. Mypy checks the Metria source and
+repository tools using Python 3.10 language assumptions. It is
 pinned to 2.4.1 so local and CI results use the same checker release.
 
 Check Python quality without changing files:
