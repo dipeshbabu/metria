@@ -63,6 +63,46 @@ def _finding(
 
 _NOISE = "run-to-run nondeterminism on the same deployment (measure with an A/A run)"
 
+_REPLAY_ALTERNATIVES = {
+    "reproduced_in_model": [
+        "the runtime may not implement the modelled behaviour (no runtime replay)",
+        "the model abstraction may be stricter than the runtime needs",
+    ],
+    "not_reproduced": [
+        "the runtime build does not have the fault",
+        "the witness may not exercise the runtime's code path",
+    ],
+    "inconclusive": ["the runtime could not follow the witness; nothing is claimed"],
+    "unsupported": ["no qualified runtime mapping exists for this witness"],
+}
+
+
+def formal_finding(replay: Mapping[str, Any]) -> dict[str, Any]:
+    """A finding from a formal counterexample replay (#283).
+
+    Only a reproduction in the runtime's own trace is *observed*; model-only,
+    non-reproduced and inconclusive replays stay *unresolved*.
+    """
+
+    outcome = replay["outcome"]
+    where = "runtime" if replay["harness"] == "reference" else "model"
+    summary = (
+        f"Formal regression {replay['regression_id']} ({replay['violated']}): "
+        f"{outcome.replace('_', ' ')} in the {where} harness. {replay['reason']}."
+    )
+    observed = outcome == "reproduced_in_runtime"
+    return _finding(
+        f"formal.{replay['regression_id']}.{replay['harness']}",
+        summary,
+        [
+            f"witness_sha256:{replay['witness_sha256']}",
+            "replay.outcome",
+            "replay.violations",
+        ],
+        status="observed" if observed else "unresolved",
+        competing=[] if observed else _REPLAY_ALTERNATIVES.get(outcome, []),
+    )
+
 
 def _trajectory(manifest: Mapping[str, Any]) -> list[dict[str, Any]]:
     divergence = _analysis(manifest, "kv_fidelity.trajectory_match").get("divergence")
@@ -387,10 +427,25 @@ def add_diagnose_parser(subparsers: Any) -> None:
     )
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--json", dest="json_output", action="store_true")
+    parser.add_argument(
+        "--formal-replay",
+        type=Path,
+        action="append",
+        default=[],
+        help="metria.formal_replay.v1 report to include (repeatable)",
+    )
 
 
 def diagnose_command(args: Any, stdout: TextIO) -> int:
     report = diagnose(args.bundle)
+    for path in args.formal_replay:
+        replay = json.loads(path.read_text(encoding="utf-8"))
+        if (
+            not isinstance(replay, dict)
+            or replay.get("schema") != "metria.formal_replay.v1"
+        ):
+            raise ValueError(f"{path} is not a metria.formal_replay.v1 report")
+        report["findings"].append(formal_finding(replay))
     if args.json_output:
         stdout.write(json.dumps(report, indent=2, sort_keys=True) + "\n")
     else:
