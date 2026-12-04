@@ -174,8 +174,11 @@ runs:
         expected = "ELIGIBLE" if sys.argv[2] == "0" else "BLOCKED"
         if data["decision"] != expected:
             sys.exit(1)
+        verdict = data.get("verdict") or ""
+        if verdict not in {"", "PASS", "FAIL", "VERIFIED", "NOT_COMPARABLE", "INSUFFICIENT_EVIDENCE", "EXECUTION_FAILED"}:
+            sys.exit(1)
         print(f"decision={data['decision']}")
-        print(f"verdict={data.get('verdict') or ''}")
+        print(f"verdict={verdict}")
         PY
         then
           blocked "The gate could not publish its step outputs."
