@@ -5,6 +5,20 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Certify a bounded numerical error for FP8 quantization (#284, staged).
+  `metria formal check-numeric` proves that per-tensor-scaled E4M3
+  (`e4m3fn`, round-to-nearest-even, saturating) quantize/dequantize has
+  `|error| <= max(|x|/17, s/1024)` for `|x| <= 448 s`, under exact rational
+  semantics. The bound is tight.
+  - Evidence is an interval certificate, re-checked by an independent
+    bit-level decoder, so the result is PROVED with `checked_certificate`
+    trust and model scope.
+  - Exceptional inputs (NaN, infinities, saturation) are specified and
+    checked.
+  - Truncation, FNUZ-maximum, subnormal-flush and saturated-infinity
+    mutants each yield exact witnesses.
+  - An exhaustive float16 sweep and an optional PyTorch comparison are
+    retained as supporting evidence.
 - Turn formal counterexamples into replayable regression tests (#283,
   staged).
   - `metria formal witness` writes a versioned, tamper-evident

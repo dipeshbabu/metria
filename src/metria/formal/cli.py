@@ -124,6 +124,22 @@ def add_formal_parser(subparsers: Any) -> None:
         "--overhead", action="store_true", help="also measure recording overhead"
     )
     _add_counterexample_parsers(commands)
+    _add_numeric_parser(commands)
+
+
+def _add_numeric_parser(commands: Any) -> None:
+    numeric = commands.add_parser(
+        "check-numeric", help="certify the FP8 E4M3 quantization error bound"
+    )
+    numeric.add_argument("--variant", default="correct", help="correct or a mutant")
+    numeric.add_argument(
+        "--exhaustive", action="store_true", help="also check every float16 input"
+    )
+    numeric.add_argument("--native", action="store_true", help="compare with PyTorch")
+    numeric.add_argument(
+        "--output", type=Path, help="new directory for retained evidence"
+    )
+    numeric.add_argument("--json", dest="json_output", action="store_true")
 
 
 def _add_counterexample_parsers(commands: Any) -> None:
@@ -224,6 +240,49 @@ def _replay(args: Any, stdout: TextIO) -> int:
     if report["outcome"].startswith("reproduced"):
         return 0
     return 1 if report["outcome"] == "not_reproduced" else 3
+
+
+def _check_numeric(args: Any, stdout: TextIO) -> int:
+    from . import numeric
+
+    if args.variant not in numeric.VARIANTS:
+        raise ValueError(f"variant must be one of {', '.join(numeric.VARIANTS)}")
+    cert = numeric.certificate()
+    obligation, result = numeric.documents(cert, args.variant)
+    evidence: dict[str, Any] = {
+        "certificate.json": cert,
+        "obligation.json": obligation,
+        "result.json": result,
+    }
+    found = numeric.witness(args.variant)
+    if found is not None:
+        evidence["witness.json"] = found
+    if args.exhaustive:
+        evidence["exhaustive.json"] = numeric.exhaustive(args.variant)
+    if args.native:
+        evidence["native.json"] = numeric.native_comparison()
+    if args.output is not None:
+        _write_evidence(args.output, evidence)
+    if args.json_output:
+        named = {name.removesuffix(".json"): value for name, value in evidence.items()}
+        stdout.write(canonical_json(named) + "\n")
+        return {"PROVED": 0, "COUNTEREXAMPLE": 1}.get(result["status"], 3)
+    stdout.write(
+        f"{args.variant}: {result['status']} ({result['strength']}, {result['trust']}); "
+        f"|error| <= max(|x| * {cert['bound']['relative']}, "
+        f"s * {cert['bound']['absolute']})\n"
+    )
+    if found is not None:
+        stdout.write("witness: " + canonical_json(found) + "\n")
+    if args.exhaustive:
+        row = evidence["exhaustive.json"]
+        stdout.write(
+            f"float16: {row['in_domain']} in domain, max error/bound "
+            f"{row['max_error_over_bound']}, {len(row['violations'])} violations\n"
+        )
+    if args.native:
+        stdout.write(f"native: {evidence['native.json']['status']}\n")
+    return {"PROVED": 0, "COUNTEREXAMPLE": 1}.get(result["status"], 3)
 
 
 def _write_evidence(output: Path, documents: dict[str, Any]) -> None:
@@ -401,6 +460,8 @@ def formal_command(args: Any, stdout: TextIO) -> int:
         return _check_gate(args, stdout)
     if args.formal_command == "plan":
         return _plan(args, stdout)
+    if args.formal_command == "check-numeric":
+        return _check_numeric(args, stdout)
     if args.formal_command == "witness":
         return _witness(args, stdout)
     if args.formal_command == "replay":
