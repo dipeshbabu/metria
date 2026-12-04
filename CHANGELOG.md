@@ -5,6 +5,18 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Replay declared arrival schedules on endpoints (#246 step 2, staged).
+  - An `arrival` block, set with `--arrival-*` options in
+    `metria recipe prepare-endpoint`, sends both deployments the same planned
+    schedule: `uniform`, seeded `poisson` or `recorded` relative offsets. It
+    has a concurrency cap and a request budget.
+  - Each request records planned and actual dispatch offsets and any wait
+    for capacity.
+  - Lateness beyond the declared tolerance is an evidence gap, so an
+    unpreserved schedule yields `INSUFFICIENT_EVIDENCE` rather than a
+    comparison under unequal load.
+  - `arrival.e2e_p50_ratio`, `arrival.e2e_p95_ratio` and
+    `arrival.candidate_error_rate` targets compare latency and errors.
 - Add an exact paired regression bound and trial design (#242 step 2).
   When each prompt contributes one reference/candidate pair, paired evidence
   adds an exact McNemar p-value and an exact one-sided 95% Clopper-Pearson

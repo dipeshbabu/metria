@@ -220,6 +220,42 @@ same client under comparable conditions, and calibrate noise with an A/A run
 thresholds. Open-loop arrival rates, native worker timing and native-engine
 qualification are not part of this step.
 
+## Arrival schedules (staged)
+
+An arrival schedule sends **the same planned request timing** to both
+deployments. It runs after the sequential trials, so the two deployments can
+be compared under a declared load pattern. Three profiles are available:
+
+| Profile | Schedule |
+|---|---|
+| `uniform` | `requests` arrivals at a fixed `rate_per_second` |
+| `poisson` | `requests` arrivals with exponential gaps at `rate_per_second`, drawn from a fixed `seed` |
+| `recorded` | Relative arrival offsets from an approved log (`offsets_seconds`, non-decreasing) |
+
+```bash
+metria recipe prepare-endpoint ... --arrival-profile poisson --arrival-rate 5   --arrival-requests 200 --arrival-seed 7 --arrival-max-in-flight 8 --arrival-tolerance 0.05
+```
+
+**How requests are sent.**
+
+- Prompts are reused in workload order when the schedule is longer than the
+  workload.
+- At most `max_in_flight` requests are outstanding. An arrival that finds no
+  free slot waits, and the wait is recorded.
+- Requests carry token-ID prompts. Tools are never executed.
+
+**Deviations are exposed, not hidden.** Each request records its planned and
+actual dispatch offsets. If any request on either deployment was dispatched
+later than `tolerance_seconds` after its planned offset, the run has an
+evidence gap: *the declared arrival schedule was not preserved*. The
+verification is then `INSUFFICIENT_EVIDENCE`, never a comparison under
+unequal load.
+
+The `arrival.*` policy targets compare end-to-end latency percentiles (P50
+needs 10 samples and P95 needs 20) and the candidate's error rate. Like
+streaming, these are client wall-clock times that include the network, so
+they are **staged** measurements, not native worker timing.
+
 ## Decision
 
 Trajectory agreement, task-check pass rates and reference repeatability (with
