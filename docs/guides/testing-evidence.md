@@ -1,5 +1,8 @@
 # Evidence-focused test confidence
 
+Run both suites with `uv run --locked pytest`. Use `tests/metria` for the
+core verifier, CLI, and tools, and `tests/fidelity` for fidelity methods.
+
 The aggregate component coverage floor remains 86%. Additional independent
 module floors in `tools/maintenance/coverage-gates.json` prevent well-covered
 code from hiding a weak runtime, evaluator, comparison guard, or serializer.

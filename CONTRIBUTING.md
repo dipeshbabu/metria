@@ -12,9 +12,10 @@ the owning library contract, and the qualification needed before advertising sup
 Focused research work should identify its component and avoid a parallel runtime,
 measurement, or comparison architecture.
 
-- `src/metria/` contains the root `metria` package; `metria_tests/` tests its contracts.
-- `src/metria/fidelity/` contains the integrated fidelity methods and assets;
-  `metria_tests/fidelity/` holds their characterization tests.
+- `src/metria/` contains the Metria package. `tests/metria/` covers its contracts,
+  verification workflows, and repository tools.
+- `src/metria/fidelity/` contains the integrated fidelity methods and assets.
+  `tests/fidelity/` covers their behavior.
 - `docs/` contains current guidance and repository documentation.
 - `tools/` contains executable diagnostics, validation, benchmarking, and
   conversion utilities.
@@ -120,8 +121,8 @@ Before submitting a change:
 
 ```bash
 uv run pre-commit run --all-files
-uv run --all-packages pytest metria_tests -q
-uv run pytest metria_tests/fidelity metria_tests/test_turbo_hardware_diag.py --cov=metria.fidelity --cov-report=term-missing -v --tb=short
+uv run --all-packages pytest tests -q
+uv run pytest tests/fidelity tests/metria/test_turbo_hardware_diag.py --cov=metria.fidelity --cov-report=term-missing -v --tb=short
 uv run python -m build --outdir dist/metria .
 ```
 

@@ -63,7 +63,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: uv run --locked python tools/maintenance/check_metria_release.py --version "$RELEASE_VERSION" --publish
       - name: Test root package
-        run: uv run --locked pytest metria_tests -q
+        run: uv run --locked pytest tests -q
       - name: Build wheel from source distribution
         run: uv run --locked python -m build --outdir dist/metria .
       - name: Check metadata, package boundaries, and setup assets

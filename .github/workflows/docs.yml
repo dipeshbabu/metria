@@ -14,7 +14,7 @@ on:
     paths:
       - "docs/**"
       - "tools/docs/**"
-      - "metria_tests/test_docs_site.py"
+      - "tests/metria/test_docs_site.py"
       - "mkdocs.yml"
       - "pyproject.toml"
       - ".github/workflows/docs.yml"

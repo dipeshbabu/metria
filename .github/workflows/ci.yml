@@ -119,7 +119,7 @@ jobs:
 
       - name: Run fidelity and diagnostic tests
         run: >-
-          ${{ matrix.python-version == '3.10' && 'uv run --locked --script tools/ci/python310.py' || 'uv run --locked' }} pytest metria_tests/fidelity metria_tests/test_turbo_hardware_diag.py
+          ${{ matrix.python-version == '3.10' && 'uv run --locked --script tools/ci/python310.py' || 'uv run --locked' }} pytest tests/fidelity tests/metria/test_turbo_hardware_diag.py
           -v --tb=short
 
   coverage:
@@ -149,8 +149,8 @@ jobs:
       - name: Run tests with branch coverage
         run: >-
           uv run pytest
-          metria_tests/fidelity
-          metria_tests/test_turbo_hardware_diag.py
+          tests/fidelity
+          tests/metria/test_turbo_hardware_diag.py
           --cov=metria.fidelity
           --cov=metria.integrations.turboquant_diagnostics
           --cov=metria.integrations.turboquant_diagnostic_runner
