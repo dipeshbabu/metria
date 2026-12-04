@@ -497,3 +497,27 @@ counterexample: a single dropped transfer stops everything.
 Results are model-scoped, and other topologies are unsupported. A native
 qualification recipe is documented in
 [`artifacts/formal/distributed`](../../artifacts/formal/distributed/README.md).
+
+## Formal-versus-empirical qualification (staged)
+
+`metria formal qualification` runs a versioned, CPU-only catalog of 32
+scoped cases through three methods:
+
+- the formal check;
+- a seeded empirical check with a fixed budget;
+- a fail-closed hybrid of the two.
+
+The cases are synthetic mutants, valid changes, an A/A control, a
+resource-limit case and an unsupported claim. Results are scored by bug
+class, with false blocks and inconclusive counts. Inconclusive is never
+counted as detected.
+
+In the retained run, the formal and hybrid methods detect 24 of 24 synthetic
+bugs, while the empirical method detects 20 of 24. Its four misses show
+where sampling falls short: liveness, rare gate inputs, infinities and
+processors. There are no false blocks.
+
+Every bug is a synthetic mutant, and the historical-defect slot is
+documented as unavailable. See
+[`artifacts/formal/qualification`](../../artifacts/formal/qualification/README.md)
+for the limitations.
