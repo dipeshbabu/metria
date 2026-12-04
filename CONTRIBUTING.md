@@ -19,7 +19,6 @@ measurement, or comparison architecture.
 - `components/turboquant-reference/` contains the NumPy/SciPy TurboQuant
   reference implementation.
 - `docs/` contains current guidance and repository documentation.
-- `research/` contains dated papers, investigations, and archived plans.
 - `tools/` contains executable diagnostics, validation, benchmarking, and
   conversion utilities.
 - `artifacts/` contains retained benchmark outputs, hardware profiles, and
@@ -110,8 +109,8 @@ Run the complete hook set manually with:
 uv run pre-commit run --all-files
 ```
 
-Mutating whitespace and formatter hooks skip `artifacts/` and `research/` so
-retained evidence and historical records are not rewritten mechanically.
+Mutating whitespace and formatter hooks skip `artifacts/` so retained evidence
+is not rewritten mechanically.
 The full test suite and distribution builds remain separate because they are
 too slow for every commit.
 

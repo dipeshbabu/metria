@@ -40,7 +40,3 @@ and [pilot decision records](verifier-pilot.md).
 
 Recipe validation, inspection, and saved-record comparison are supporting tools
 for this workflow. Find them in the [documentation index](../index.md).
-
-The former experimental-engine setup remains in the
-[historical TurboQuant+ archive](../../research/archive/turboquant-engine-setup.md).
-It requires historical forks and does not describe the current verifier.

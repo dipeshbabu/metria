@@ -56,10 +56,6 @@ python tools/diagnostics/turbo_hardware_diag.py --platform-support
 | Native Windows or Intel macOS | Unsupported by this diagnostic. |
 
 These are diagnostic boundaries, not the Metria core's platform contract.
-Historical TurboQuant measurements require their original experimental engine
-forks. The [fork registry](../research/archive/turboquant/historical-forks.md) records missing
-sources and reproducibility limits; current Metria verification does not require
-those historical forks.
 
 The `diagnostics/turbo-diag` launcher can install optional Rich UI support in a
 local environment. Running the Python diagnostic directly does not install
@@ -69,9 +65,9 @@ Diagnostic bundles contain a text log, structured hardware profile, and monitori
 CSV. Review paths, host details, and native output before sharing. Retain source
 identity and describe any redaction when a bundle supports a reported result.
 
-Research validators live in `validation/`. Benchmark results and failed
-experiments belong in the [research record](../research/README.md) and
-[artifact collection](../artifacts/README.md), rather than in this tools index.
+Historical TurboQuant validators live in `validation/`. Retained evidence belongs
+in the [artifact collection](../artifacts/README.md), rather than in this tools
+index.
 
 ## Documentation
 

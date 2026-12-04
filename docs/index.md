@@ -106,6 +106,5 @@ precise boundaries.
 | Understand retained evidence | [Artifact resolution](guides/artifact-resolution.md), [testing evidence](guides/testing-evidence.md) |
 | Contribute | [Core architecture](architecture/metria-core.md), [build these docs](maintainers/documentation.md), [contributing](../CONTRIBUTING.md) |
 
-[Historical research](../research/README.md) and
-[retained artifacts](../artifacts/README.md) remain in the repository with their
-original scope and provenance.
+[Retained qualification evidence](../artifacts/README.md) remains in the
+repository with its original scope and provenance.

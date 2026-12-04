@@ -9,9 +9,7 @@ anchored fidelity surfaces:
   - Axis C (R-NIAH): long-context retrieval fidelity.
   - Axis D (PLAD): robustness under small prompt perturbations.
 
-See:
-  - components/kv-fidelity/README.md for usage.
-  - research/papers/attn-rotation-and-ppl-artifact.md for the motivating paper.
+See docs/guides/unified-fidelity.md for usage.
 """
 
 from __future__ import annotations

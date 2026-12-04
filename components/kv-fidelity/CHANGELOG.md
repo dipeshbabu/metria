@@ -233,7 +233,7 @@ where Qwen2.5-1.5B-Instruct-8bit + q8_0/q8_0 KV produced KLD score NaN.
 Cross-engine bench on AMD MI300X / ROCm 7.2 (Qwen3.6-35B-A3B hybrid GDN
 + attention MoE), all four KV Fidelity axes (Trajectory + KLD + R-NIAH +
 PLAD) on llama.cpp, vLLM, and SGLang. See
-[`research/papers/cross-engine-mi300x.md`](../../research/papers/cross-engine-mi300x.md)
+`research/papers/cross-engine-mi300x.md`
 for the full writeup including engine-side issues encountered (8
 nontrivial bugs across the 3 engines) and reproducibility scripts.
 

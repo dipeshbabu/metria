@@ -5,6 +5,12 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Remove the pre-Metria TurboQuant research record from the working tree:
+  `research/` (papers, investigations, archived plans) and its raw
+  artifacts (legacy benchmark logs and their provenance manifests,
+  ablations, NIAH and MLX reports, hardware profiles). Metria's
+  qualification evidence, headline manifests and bundled fidelity-example
+  provenance are unchanged, and Git history retains everything removed.
 - Add collector requirements to `metria gate`, `metria report`, and the reusable
   action. Decisions report each endpoint's authority from the retained run
   records and can require named host facts. The action blocks skipped runs and

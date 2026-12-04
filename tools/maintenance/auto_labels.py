@@ -67,7 +67,7 @@ def _path_labels(filename: str) -> set[str]:
     }
     parts = filename.split("/")
     basename = parts[-1]
-    if filename.startswith(("docs/", "research/")) or basename.endswith(".md"):
+    if filename.startswith("docs/") or basename.endswith(".md"):
         labels.update(("documentation", "area:documentation"))
     if filename.startswith(("metria_tests/", "tests/")) or "tests" in parts:
         labels.add("area:testing")
