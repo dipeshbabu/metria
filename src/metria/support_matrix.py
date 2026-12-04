@@ -39,7 +39,7 @@ _GPU_TRIGGERS = (*_ENGINE_TRIGGERS, "CUDA, driver or GPU generation changes")
 @dataclass(frozen=True)
 class Entry:
     key: str
-    kind: str  # profile | feature | engine
+    kind: str  # profile | feature | formal | engine
     title: str
     status: str
     engine: str
@@ -298,6 +298,105 @@ def _other_entries(vllm: dict[str, tuple[str, ...]]) -> tuple[Entry, ...]:
     )
 
 
+_FORMAL_TRIGGERS = ("model, checker or schema version changes",)
+_MODEL_ONLY = (
+    "Model-qualified only (scope: model). Implementation claims are unsupported "
+    "until engine correspondence is verified."
+)
+
+
+def _formal(key: str, title: str, schema: str, artifact: str, notes: str) -> Entry:
+    return Entry(
+        f"formal:{key}",
+        "formal",
+        title,
+        "staged",
+        "Metria CPU model or reference",
+        (schema,),
+        ("CPU",),
+        (),
+        "formal-contracts.md",
+        evidence=(f"artifacts/formal/{artifact}/README.md",),
+        requalify_when=_FORMAL_TRIGGERS,
+        notes=notes,
+    )
+
+
+def _formal_entries() -> tuple[Entry, ...]:
+    return (
+        _formal(
+            "gate",
+            "Formal gate requirements",
+            "metria.formal_policy.v1",
+            "gate-fail-closed",
+            "Enforced by metria gate; the decision rule is model-checked.",
+        ),
+        _formal(
+            "kv_cache",
+            "KV-cache lifecycle model",
+            "metria.kv_cache_model_check.v1",
+            "kv-cache",
+            _MODEL_ONLY,
+        ),
+        _formal(
+            "kv_trace",
+            "KV-cache trace conformance",
+            "metria.kv_cache_trace.v1",
+            "kv-trace",
+            "Qualified for the Metria reference allocator only; the vLLM v1 mapping is staged.",
+        ),
+        _formal(
+            "counterexamples",
+            "Replayable counterexamples",
+            "metria.formal_counterexample.v1",
+            "counterexamples",
+            "Model and reference-allocator harnesses only; no engine replay mapping.",
+        ),
+        _formal(
+            "numeric",
+            "FP8 E4M3 error bound",
+            "metria.numeric_bound_certificate.v1",
+            "numeric",
+            "Checked certificate for the CPU reference semantics; native kernels unqualified.",
+        ),
+        _formal(
+            "greedy",
+            "Greedy token stability",
+            "metria.greedy_certificate.v1",
+            "greedy",
+            "Needs a sound full-vocabulary logit bound; real-model bounds unavailable.",
+        ),
+        _formal(
+            "kernels",
+            "Kernel equivalence evidence",
+            "metria.kernel_contract.v1",
+            "kernels",
+            "Built-in integer reduction checker; the Alive2 adapter is not run on this host.",
+        ),
+        _formal(
+            "speculative",
+            "Speculative decoding preservation",
+            "metria.speculative_contract.v1",
+            "speculative",
+            _MODEL_ONLY,
+        ),
+        _formal(
+            "scheduler",
+            "Scheduler lifecycle model",
+            "metria.scheduler_model_check.v1",
+            "scheduler",
+            _MODEL_ONLY,
+        ),
+        _formal(
+            "distributed",
+            "KV-transfer ownership protocol",
+            "metria.distributed_model_check.v1",
+            "distributed",
+            "One prefill and one decode worker; other topologies unsupported.",
+        ),
+    )
+
+
 def _candidate_entries() -> tuple[Entry, ...]:
     return (
         Entry(
@@ -346,6 +445,7 @@ def entries() -> tuple[Entry, ...]:
         *_llamacpp_entries(llama),
         *_vllm_entries(vllm),
         *_other_entries(vllm),
+        *_formal_entries(),
         *_candidate_entries(),
     )
 

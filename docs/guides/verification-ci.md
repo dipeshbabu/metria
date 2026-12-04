@@ -185,3 +185,54 @@ The gate is provider-independent: run the two commands above. `metria verify`
 exits with the [stable codes](#stable-exit-codes), and `metria gate` exits 0 for
 eligible and 1 for blocked. Keep `summary.md`, and `decision.json` from
 `--decision-output`, as job artifacts.
+
+## Formal requirements in CI (staged)
+
+Formal checks join the same release gate. They are not a second promotion
+path. The reusable action takes three optional inputs:
+
+| Input | Meaning |
+|---|---|
+| `formal-policy` | A trusted `metria.formal_policy.v1` file. The action **refuses** a policy inside the candidate checkout; fetch it from the base branch into `RUNNER_TEMP`. |
+| `formal-evidence` | A directory of formal results and receipts. |
+| `require-formal-policy` | Block when no formal policy is supplied. The default is `false`, so existing empirical-only workflows keep working. |
+
+```yaml
+      - name: Fetch the trusted formal policy
+        env:
+          BASE: ${{ github.base_ref }}
+        run: git show "origin/${BASE}:.metria/formal-policy.json" > "$RUNNER_TEMP/formal-policy.json"
+      - uses: dipeshbabu/metria@<metria-commit-sha>
+        with:
+          metria-version: <version>
+          recipe: .metria/change.json
+          formal-policy: ${{ runner.temp }}/formal-policy.json
+          formal-evidence: formal-evidence
+          require-formal-policy: "true"
+```
+
+The gate blocks every mandatory obligation whose result is any of these:
+
+- missing, duplicated or invalid;
+- a counterexample;
+- unknown, which includes timeouts and incomplete exploration;
+- unsupported;
+- too weak, or in the wrong scope;
+- backed by a missing or invalid receipt.
+
+A skipped check produces no result, so it can never release. Verification
+mode cannot bypass formal requirements, and the exit status must agree with
+the canonical decision.
+
+[A copyable CPU workflow](../../examples/formal/github-actions-formal.yml)
+demonstrates four outcomes with `metria formal requirements`:
+
+- an eligible candidate;
+- a candidate blocked by a counterexample;
+- an unsupported backend;
+- missing evidence.
+
+That command checks formal evidence against the trusted policy only, and
+never authorizes promotion by itself. Evidence is uploaded even on failure,
+and the job summary carries only obligation IDs, outcomes and reasons, with
+no prompts or configuration.

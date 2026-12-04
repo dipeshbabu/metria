@@ -25,6 +25,16 @@ recorded, or earlier when a requalification trigger occurs. Run
 | [Paired task-check comparisons](../guides/verification-policies.md) | qualified | any profile with task checks | `metria.paired_task_check v1` | any | 2027-06-01 | [paired-quality](../../artifacts/qualification/paired-quality/results.json) |
 | [Endpoint streaming latency](../guides/endpoint-verification.md) | staged | OpenAI-compatible server | `metria.streaming_latency v1` | any endpoint host | - | none |
 | [Signed host evidence collectors](../guides/endpoint-collector.md) | staged | vLLM server host | `metria.endpoint_evidence.v1` | Linux host | - | none |
+| [Formal gate requirements](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.formal_policy.v1` | CPU | - | [gate-fail-closed](../../artifacts/formal/gate-fail-closed/README.md) |
+| [KV-cache lifecycle model](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.kv_cache_model_check.v1` | CPU | - | [kv-cache](../../artifacts/formal/kv-cache/README.md) |
+| [KV-cache trace conformance](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.kv_cache_trace.v1` | CPU | - | [kv-trace](../../artifacts/formal/kv-trace/README.md) |
+| [Replayable counterexamples](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.formal_counterexample.v1` | CPU | - | [counterexamples](../../artifacts/formal/counterexamples/README.md) |
+| [FP8 E4M3 error bound](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.numeric_bound_certificate.v1` | CPU | - | [numeric](../../artifacts/formal/numeric/README.md) |
+| [Greedy token stability](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.greedy_certificate.v1` | CPU | - | [greedy](../../artifacts/formal/greedy/README.md) |
+| [Kernel equivalence evidence](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.kernel_contract.v1` | CPU | - | [kernels](../../artifacts/formal/kernels/README.md) |
+| [Speculative decoding preservation](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.speculative_contract.v1` | CPU | - | [speculative](../../artifacts/formal/speculative/README.md) |
+| [Scheduler lifecycle model](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.scheduler_model_check.v1` | CPU | - | [scheduler](../../artifacts/formal/scheduler/README.md) |
+| [KV-transfer ownership protocol](../guides/formal-contracts.md) | staged | Metria CPU model or reference | `metria.distributed_model_check.v1` | CPU | - | [distributed](../../artifacts/formal/distributed/README.md) |
 | SGLang | candidate | SGLang | - | - | - | none |
 | TensorRT-LLM | candidate | TensorRT-LLM | - | - | - | none |
 | MLX | candidate | MLX | - | - | - | none |
@@ -44,6 +54,16 @@ recorded, or earlier when a requalification trigger occurs. Run
 - **Paired task-check comparisons** (`feature:paired_task_checks`): requalify when method version changes. Qualified by simulation, not native runs.
 - **Endpoint streaming latency** (`feature:streaming_latency`): requalify when engine version or build changes; model architecture class changes; capture or method version changes. No native evidence retained yet.
 - **Signed host evidence collectors** (`feature:host_collectors`): requalify when engine version or build changes; model architecture class changes; capture or method version changes. No native two-server evidence retained yet.
+- **Formal gate requirements** (`formal:gate`): requalify when model, checker or schema version changes. Enforced by metria gate; the decision rule is model-checked.
+- **KV-cache lifecycle model** (`formal:kv_cache`): requalify when model, checker or schema version changes. Model-qualified only (scope: model). Implementation claims are unsupported until engine correspondence is verified.
+- **KV-cache trace conformance** (`formal:kv_trace`): requalify when model, checker or schema version changes. Qualified for the Metria reference allocator only; the vLLM v1 mapping is staged.
+- **Replayable counterexamples** (`formal:counterexamples`): requalify when model, checker or schema version changes. Model and reference-allocator harnesses only; no engine replay mapping.
+- **FP8 E4M3 error bound** (`formal:numeric`): requalify when model, checker or schema version changes. Checked certificate for the CPU reference semantics; native kernels unqualified.
+- **Greedy token stability** (`formal:greedy`): requalify when model, checker or schema version changes. Needs a sound full-vocabulary logit bound; real-model bounds unavailable.
+- **Kernel equivalence evidence** (`formal:kernels`): requalify when model, checker or schema version changes. Built-in integer reduction checker; the Alive2 adapter is not run on this host.
+- **Speculative decoding preservation** (`formal:speculative`): requalify when model, checker or schema version changes. Model-qualified only (scope: model). Implementation claims are unsupported until engine correspondence is verified.
+- **Scheduler lifecycle model** (`formal:scheduler`): requalify when model, checker or schema version changes. Model-qualified only (scope: model). Implementation claims are unsupported until engine correspondence is verified.
+- **KV-transfer ownership protocol** (`formal:distributed`): requalify when model, checker or schema version changes. One prefill and one decode worker; other topologies unsupported.
 - **SGLang** (`engine:sglang`): requalify when engine version or build changes; model architecture class changes; capture or method version changes. Not supported. Next targeted engine for a specific user change.
 - **TensorRT-LLM** (`engine:tensorrt-llm`): requalify when engine version or build changes; model architecture class changes; capture or method version changes. Not supported; awaiting a concrete profile.
 - **MLX** (`engine:mlx`): requalify when engine version or build changes; model architecture class changes; capture or method version changes. Not supported; awaiting a concrete profile.

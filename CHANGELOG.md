@@ -5,6 +5,22 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Ship scoped formal verification in CI (#291, staged).
+  - **Action inputs.** The reusable action takes optional `formal-policy`,
+    `formal-evidence` and `require-formal-policy` inputs, passed to
+    `metria gate`. A formal policy inside the candidate checkout is refused,
+    so candidates cannot edit their own requirements. Empirical-only
+    workflows are unchanged.
+  - **`metria formal requirements`.** It checks formal evidence against a
+    trusted policy, fail-closed, and writes a redacted Markdown summary. It
+    is never a promotion path.
+  - **Copyable CPU workflow.** It demonstrates eligible,
+    counterexample-blocked, unsupported-blocked and missing-blocked cases
+    with a pinned kernel contract.
+  - **Support matrix.** It lists every formal property as staged
+    (model-qualified only).
+  - **Documentation.** New sections explain how to read proof strength,
+    trust and scope, and give a formal release checklist.
 - Qualify hybrid verification against controlled mutations (#290,
   staged). `metria formal qualification` runs 32 CPU-only cases (synthetic
   mutants, valid changes, an A/A control, a resource limit and an

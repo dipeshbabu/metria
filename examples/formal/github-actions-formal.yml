@@ -1,0 +1,113 @@
+# Formal requirements in CI: a copyable, CPU-only demonstration (#291).
+#
+# Each matrix case runs a formal check on a candidate, then decides the
+# formal requirements against a TRUSTED policy:
+#
+#   eligible        candidate tiling 16: PROVED, requirements satisfied (exit 0)
+#   counterexample  candidate tiling 32: COUNTEREXAMPLE, blocked (exit 1)
+#   unsupported     a backend that is not installed: UNSUPPORTED, blocked (exit 1)
+#   missing         no formal result at all: blocked (exit 1)
+#
+# The trusted policy is read from the default branch into RUNNER_TEMP, never
+# from the candidate checkout, so a candidate cannot weaken its own
+# requirements. `metria formal requirements` checks formal evidence only; a
+# release decision still goes through `metria gate` (or the Metria action)
+# with validated empirical evidence and `--formal-policy`.
+#
+# In this demonstration every case asserts its expected exit code so the
+# workflow itself succeeds. In a real release job, delete EXPECT and fail on
+# any nonzero status.
+name: Formal requirements (CPU demo)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  formal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: eligible
+            backend: metria-reduction
+            candidate: candidate-tile16.json
+            expect: "0"
+          - case: counterexample
+            backend: metria-reduction
+            candidate: candidate-tile32.json
+            expect: "1"
+          - case: unsupported
+            backend: alive2
+            candidate: ""
+            expect: "1"
+          - case: missing
+            backend: none
+            candidate: ""
+            expect: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.13"
+      - name: Install Metria
+        # Outside this repository, pin a release instead: pip install "metria==<version>".
+        run: python -m pip install --disable-pip-version-check .
+      - name: Fetch the trusted policy from the default branch
+        env:
+          TRUSTED_REF: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git show "origin/${TRUSTED_REF}:examples/formal/ci/trusted-formal-policy.json" \
+            > "$RUNNER_TEMP/trusted-formal-policy.json"
+      - name: Run the candidate's formal check
+        env:
+          BACKEND: ${{ matrix.backend }}
+          CANDIDATE: ${{ matrix.candidate }}
+        run: |
+          set -uo pipefail
+          evidence="$RUNNER_TEMP/formal-evidence"
+          cd examples/formal/ci
+          case "$BACKEND" in
+            metria-reduction)
+              metria formal check-kernel --contract contract.json --backend metria-reduction \
+                --spec "$CANDIDATE" --output "$evidence" ;;
+            alive2)
+              metria formal check-kernel --contract contract.json --backend alive2 \
+                --source ../../../artifacts/formal/kernels/alive2/positive-src.ll \
+                --target ../../../artifacts/formal/kernels/alive2/positive-tgt.ll \
+                --output "$evidence" ;;
+            none)
+              mkdir -p "$evidence" ;;
+          esac
+          # The check's own status is informational; the requirements step decides.
+          echo "formal check exited $?"
+      - name: Decide formal requirements
+        if: always()
+        env:
+          EXPECT: ${{ matrix.expect }}
+        run: |
+          set -uo pipefail
+          metria formal requirements --policy "$RUNNER_TEMP/trusted-formal-policy.json" \
+            --evidence "$RUNNER_TEMP/formal-evidence" \
+            --summary-file "$RUNNER_TEMP/formal-summary.md"
+          code=$?
+          if [ -s "$RUNNER_TEMP/formal-summary.md" ]; then
+            cat "$RUNNER_TEMP/formal-summary.md" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "formal requirements exited $code (expected $EXPECT)"
+          [ "$code" = "$EXPECT" ]
+      - name: Retain formal evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: formal-evidence-${{ matrix.case }}
+          path: |
+            ${{ runner.temp }}/formal-evidence/
+            ${{ runner.temp }}/formal-summary.md
+          if-no-files-found: warn
+          retention-days: 14

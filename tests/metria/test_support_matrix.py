@@ -58,8 +58,12 @@ def test_statuses_evidence_and_guides_are_consistent():
         assert entry.status in sm.STATUSES and entry.kind in {
             "profile",
             "feature",
+            "formal",
             "engine",
         }
+        if entry.kind == "formal":
+            # Formal results are model-scoped: never presented as native qualification.
+            assert entry.status == "staged" and entry.evidence, entry.key
         for path in entry.evidence:
             assert (ROOT / path).is_file(), path
         if entry.guide is not None:
