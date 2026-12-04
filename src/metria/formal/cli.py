@@ -126,6 +126,79 @@ def add_formal_parser(subparsers: Any) -> None:
     _add_counterexample_parsers(commands)
     _add_numeric_parser(commands)
     _add_greedy_parsers(commands)
+    _add_kernel_parsers(commands)
+
+
+def _add_kernel_parsers(commands: Any) -> None:
+    kernel = commands.add_parser(
+        "check-kernel", help="check a kernel equivalence contract with a backend"
+    )
+    kernel.add_argument("--contract", type=Path, required=True)
+    kernel.add_argument(
+        "--backend", choices=("metria-reduction", "alive2"), required=True
+    )
+    kernel.add_argument(
+        "--spec", type=Path, help="tiled reduction spec (metria-reduction)"
+    )
+    kernel.add_argument("--source", type=Path, help="reference LLVM IR (alive2)")
+    kernel.add_argument("--target", type=Path, help="candidate LLVM IR (alive2)")
+    kernel.add_argument("--alive-tv", help="alive-tv executable (default: on PATH)")
+    kernel.add_argument("--timeout", type=float, default=60)
+    kernel.add_argument(
+        "--output", type=Path, help="new directory for retained evidence"
+    )
+    kernel.add_argument("--json", dest="json_output", action="store_true")
+    example = commands.add_parser(
+        "kernel-example", help="write the kernel qualification controls"
+    )
+    example.add_argument("--output", type=Path, required=True, help="new directory")
+
+
+def _check_kernel(args: Any, stdout: TextIO) -> int:
+    from . import kernels
+
+    contract = kernels.validate_contract(_read(args.contract))
+    if args.backend == "metria-reduction":
+        if args.spec is None:
+            raise ValueError("--spec is required for metria-reduction")
+        record = kernels.check_reduction(contract, _read(args.spec))
+    else:
+        if args.source is None or args.target is None:
+            raise ValueError("--source and --target are required for alive2")
+        command = [args.alive_tv] if args.alive_tv else None
+        record = kernels.run_alive2(
+            args.source, args.target, command=command, timeout_s=args.timeout
+        )
+    obligation, result = kernels.documents(contract, record)
+    if args.output is not None:
+        _write_evidence(
+            args.output,
+            {
+                "obligation.json": obligation,
+                "result.json": result,
+                "record.json": record,
+            },
+        )
+    if args.json_output:
+        stdout.write(canonical_json({"record": record, "result": result}) + "\n")
+    else:
+        stdout.write(f"{record['status']}: {record['reason']}\n")
+        if "witness" in record:
+            stdout.write("witness: " + canonical_json(record["witness"])[:300] + "\n")
+    return {"PROVED": 0, "COUNTEREXAMPLE": 1}.get(record["status"], 3)
+
+
+def _kernel_example(args: Any, stdout: TextIO) -> int:
+    from . import kernels
+
+    example = kernels.example()
+    _write_evidence(args.output, {"example.json": example})
+    for name, case in example["cases"].items():
+        stdout.write(f"{name}: {case['record']['status']}\n")
+    for label, row in example["qualification"].items():
+        verdict = "qualified" if row["qualified"] else "rejected"
+        stdout.write(f"{label}: {verdict}\n")
+    return 0
 
 
 def _add_greedy_parsers(commands: Any) -> None:
@@ -513,6 +586,8 @@ def _check_gate(args: Any, stdout: TextIO) -> int:
 
 
 _HANDLERS: dict[str, Any] = {
+    "check-kernel": _check_kernel,
+    "kernel-example": _kernel_example,
     "check-kv-cache": _check_kv,
     "check-gate": _check_gate,
     "plan": _plan,

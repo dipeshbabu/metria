@@ -5,6 +5,25 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Integrate kernel equivalence evidence (#286, staged).
+  - A backend-neutral `metria.kernel_contract.v1` records:
+    - the claim (exact equivalence, refinement, bounded numerical, memory
+      safety or synchronization);
+    - the proof level (model up to binary);
+    - the shape and dtype domain, semantics and device;
+    - pinned artifact digests.
+  - `qualify` rejects proofs for other claims, lower levels, uncovered shapes,
+    dtypes, compilers, ISAs or binaries. Model- and IR-level proofs never
+    qualify hardware execution.
+  - `metria formal check-kernel` runs two backends:
+    - a built-in, sound and complete checker for tiled integer dot products,
+      which produces executed counterexamples;
+    - an optional, bounded Alive2 adapter with explicit missing, timeout,
+      unsupported, incomplete and error statuses.
+  - `metria formal kernel-example` retains one positive control, three
+    negative controls and the qualification matrix. Alive2 fixtures are
+    retained but marked not run, because the tool is unavailable on the
+    qualification host.
 - Certify fixed-context greedy token stability (#285, staged).
   `metria formal check-greedy` certifies the next greedy token from the
   reference logits and a sound bound that covers the whole vocabulary. Two

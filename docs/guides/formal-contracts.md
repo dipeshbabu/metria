@@ -390,3 +390,33 @@ their missing contexts.
 comes from the #284 FP8 theorem. Exact counterexamples show why top-k and
 sampled margins are not certificates. Details are in
 [`artifacts/formal/greedy`](../../artifacts/formal/greedy/README.md).
+
+## Kernel equivalence evidence (staged)
+
+Metria consumes narrowly scoped kernel proofs rather than producing them. A
+`metria.kernel_contract.v1` contract fixes:
+
+- the claim: exact equivalence, refinement, bounded numerical, memory safety
+  or synchronization;
+- the level: model, source, LLVM IR, PTX, SASS or binary;
+- the domain: shapes, dtypes, strides, alignment and masks;
+- the semantics and the device or ISA;
+- the pinned artifacts: the reference and candidate digests, the compiler
+  with its flags, and the binary.
+
+`metria formal check-kernel` runs a backend, then `qualify` decides whether
+the proof covers a deployment. It rejects a different claim, a lower level,
+uncovered shapes, other dtypes, another compiler or ISA, and a changed
+binary. Model- and IR-level proofs never qualify hardware execution.
+
+There are two backends:
+
+- **The built-in `metria-reduction` checker.** It is sound and complete for
+  tiled integer dot products with narrow partial accumulators, and it
+  produces executed counterexamples.
+- **An optional Alive2 adapter** for LLVM IR refinement. A missing tool,
+  timeout, unsupported construct, incomplete proof or unrecognized output
+  each yields an explicit non-success status.
+
+Controls and the qualification matrix are in
+[`artifacts/formal/kernels`](../../artifacts/formal/kernels/README.md).
