@@ -112,3 +112,58 @@ metria formal verify --obligation obligation.json --query negated.smt2 \
 
 Solver verdicts are `trusted_solver` evidence. No independent proof checker is
 integrated, so they are never reported as checked certificates.
+
+## Binding results to artifacts: receipts (staged)
+
+A valid result is irrelevant if it was produced for a different kernel, build,
+model or specification. A **receipt** (`metria.formal_receipt.v1`) is a signed
+statement binding the exact:
+
+- obligation;
+- result;
+- trusted requirement;
+- subject identity: any of `source_revision`, `binary_sha256`, `image_digest`,
+  `model_files_sha256`, `adapter`, `compile_flags_sha256` and
+  `numerics_environment_sha256`.
+
+It has an issue time and an expiry.
+
+A receipt is reusable proof identity, but it never speaks for a running system
+by itself. Each run must establish **correspondence**: its observed subject must
+match the receipt for every field the requirement lists in `subject_fields`, and
+each of those fields must be **observed**. A field is observed when Metria
+recorded it itself, or when it comes from a verified, stable host collector
+(see [host evidence collectors](endpoint-collector.md)). Claimed values, such as
+operator declarations or a server's self-report, never count. So a legacy
+endpoint with only claimed identity can't satisfy a requirement for an observed
+binary or model. A requirement with no `subject_fields` can never be satisfied
+by a receipt, because correspondence would be unproven.
+
+A receipt is rejected, with every reason listed, when:
+
+- the envelope is malformed;
+- the key is unknown or **revoked**, or its algorithm doesn't match the key;
+- the signature is invalid;
+- the receipt itself is **revoked** (by its digest);
+- it was issued in the future (beyond 60 s of skew) or has expired;
+- it was issued for a different obligation (changed specification or
+  assumptions), a different result (tampered proof) or a different policy;
+- the scope doesn't meet the requirement;
+- a required field is unbound, unobserved, only claimed, or differs (a
+  substituted artifact).
+
+### Trusted computing base and threat model
+
+| Trusted | Not trusted |
+|---|---|
+| The key ring and revocation lists the release policy supplies | The candidate, its recipe, and any receipt or result it ships |
+| Metria's hashing of local artifacts and records | A server's or operator's self-reported identity |
+| Verified, stable host collector evidence (#238) | Hash equality reported by the system under verification |
+| The solver binary pinned by version, for `trusted_solver` results | Unpinned or unknown solver output |
+
+Signing uses the evidence-envelope primitives. Receipts are issued with HMAC
+keys here; Ed25519 signatures verify when the optional `cryptography` package is
+installed. Rotate a key by adding a new key ID and revoking the old one.
+Receipts and hashes are not hardware attestation. A compromised trusted key, or
+a compromised host collector, can mint false receipts or evidence, so keep
+signing keys out of the candidate's reach.

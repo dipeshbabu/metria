@@ -45,6 +45,16 @@ STATUSES = (
 STRENGTHS = ("bounded", "exhaustive", "theorem")
 TRUST = ("unchecked", "trusted_solver", "checked_certificate")
 DOMAINS = ("enumerated", "finite_state", "bounded", "unbounded")
+# Identity fields a requirement may demand of the verified subject (#278).
+SUBJECT_FIELDS = (
+    "adapter",
+    "binary_sha256",
+    "compile_flags_sha256",
+    "image_digest",
+    "model_files_sha256",
+    "numerics_environment_sha256",
+    "source_revision",
+)
 _ID = re.compile(r"[a-z][a-z0-9_.-]{0,127}")
 _VERSION = re.compile(r"\d{1,4}(\.\d{1,4}){0,2}")
 _DIGEST = re.compile(r"[0-9a-f]{64}")
@@ -355,7 +365,7 @@ def validate_requirement(value: Any) -> dict[str, Any]:
             "scope",
             "min_trust",
         },
-        {"min_bound"},
+        {"min_bound", "subject_fields"},
         "requirement",
     )
     _schema(row, REQUIREMENT_SCHEMA, "requirement")
@@ -381,6 +391,19 @@ def validate_requirement(value: Any) -> dict[str, Any]:
         raise FormalContractError(
             "requirement.min_bound applies only to bounded requirements"
         )
+    if "subject_fields" in row:
+        fields = row["subject_fields"]
+        if (
+            not isinstance(fields, list)
+            or not fields
+            or len(set(map(str, fields))) != len(fields)
+            or any(field not in SUBJECT_FIELDS for field in fields)
+        ):
+            raise FormalContractError(
+                "requirement.subject_fields must list unique identity fields from: "
+                + ", ".join(SUBJECT_FIELDS)
+            )
+        requirement["subject_fields"] = sorted(fields)
     return requirement
 
 

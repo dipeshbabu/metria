@@ -5,6 +5,17 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Bind formal results to exact artifacts with signed receipts (#278,
+  staged). A `metria.formal_receipt.v1` envelope binds the obligation,
+  result, trusted requirement and subject identity (source revision,
+  binary, image, model files, adapter, compile flags, numerics environment)
+  with expiry. Each run must independently show correspondence: fields the
+  requirement names in the new `subject_fields` must be observed (Metria or
+  a verified collector), never claimed, and must match. Unknown or revoked
+  keys, revoked receipts, invalid signatures, expiry, future issue, changed
+  obligations, tampered results, a different policy, scope mismatch and
+  substituted artifacts are rejected with reasons. The guide documents the
+  trusted computing base and threat model.
 - Add a staged SMT-LIB2 formal backend (#277): `metria formal inspect` and
   `metria formal verify` run a pinned external `z3` or `cvc5` binary (never
   installed or imported by Metria) on an allowlisted SMT-LIB2 subset, under
