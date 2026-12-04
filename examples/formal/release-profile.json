@@ -1,0 +1,27 @@
+{
+  "schema": "metria.formal_release_profile.v1",
+  "version": "example-1",
+  "unknown_change": "block",
+  "rules": [
+    {"change_class": "cache_allocation", "supported": true, "obligations": [
+      {"obligation_id": "kv.prefix-isolation", "mandatory": true},
+      {"obligation_id": "kv.refcount-balance", "mandatory": true, "requires": ["kv.prefix-isolation"]}
+    ]},
+    {"change_class": "quantization", "supported": true, "obligations": [
+      {"obligation_id": "numerics.dequant-error-bound", "mandatory": true},
+      {"obligation_id": "decode.greedy-stability", "mandatory": false, "requires": ["numerics.dequant-error-bound"]}
+    ]},
+    {"change_class": "parallelism", "supported": false, "obligations": [
+      {"obligation_id": "parallel.collective-equivalence", "mandatory": true}
+    ]},
+    {"change_class": "kernel_build", "supported": true, "obligations": [
+      {"obligation_id": "kernel.equivalence", "mandatory": false}
+    ]},
+    {"change_class": "scheduler", "supported": true, "obligations": [
+      {"obligation_id": "scheduler.request-lifecycle", "mandatory": true}
+    ]},
+    {"change_class": "speculative_decoding", "supported": false, "obligations": [
+      {"obligation_id": "speculative.distribution-preservation", "mandatory": true}
+    ]}
+  ]
+}

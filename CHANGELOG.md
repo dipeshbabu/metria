@@ -5,6 +5,16 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add a conservative change-to-obligation planner (#280, staged).
+  `metria formal plan --recipe --profile [--bundle] [--hint]` classifies
+  the declared change (comparison paths, treatment and runtime differences)
+  into cache allocation, quantization, kernel build, scheduler, speculative
+  decoding, parallelism or unknown, and maps classes to mandatory and
+  advisory obligations in dependency order through a trusted
+  `metria.formal_release_profile.v1`. Undeclared observed differences,
+  unknown changes, classes without a rule, unsupported mandatory properties
+  and dependency problems block; candidate metadata cannot waive anything;
+  plans are order-independent and carry the profile digest.
 - Enforce mandatory formal requirements in the release gate (#279,
   staged). `metria gate --formal-policy --formal-evidence
   [--require-formal-policy]` takes a trusted `metria.formal_policy.v1` and

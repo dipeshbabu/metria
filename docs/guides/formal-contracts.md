@@ -213,3 +213,54 @@ Mutation tests confirm that removing any single guard makes the gate report
 ELIGIBLE in some state the specification forbids. The parsers, fact
 extraction, `satisfies()`, receipt verification, the enumerator and CI
 enforcement remain trusted; the artifact's README lists them.
+## Choosing obligations for a change (staged)
+
+A solver alone can't decide which proofs matter for a given change.
+`metria formal plan` classifies the declared change and maps it to obligations
+through a **trusted release profile** (`metria.formal_release_profile.v1`). The
+candidate never supplies that profile, and nothing in the candidate's recipe or
+metadata can waive an obligation.
+
+```bash
+metria formal plan --recipe study.json --profile release-profile.json \
+  [--bundle verification] [--hint path/to/changed/file.cu] [--json]
+```
+
+- **Declared change.** The planner reads the recipe's `comparison.vary` paths
+  (normalized, so `observed.configured.kv_cache.dtype` becomes
+  `kv_cache.dtype`), the difference between the reference and candidate
+  treatments, and the difference between their runtime settings (operator
+  declarations included, endpoint plumbing excluded).
+- **Classes.**
+  - `cache_allocation`: prefix caching, block size, cache memory.
+  - `quantization`: KV-cache or weight dtype and GGUF types. Model-file
+    identity changes count here only alongside a quantization change.
+  - `kernel_build`: engine version, binaries, builds, images.
+  - `scheduler`: sequence limits, batching, concurrency.
+  - `speculative_decoding`.
+  - `parallelism`: tensor, pipeline, threads.
+  - `unknown`: anything else.
+- **Profile rules.** A rule maps a class to obligations. Each is `mandatory` or
+  advisory, may name other obligations it `requires`, and its rule says whether
+  the property is `supported`. Obligations shared by several classes are listed
+  once; mandatory wins, and the list is in dependency order.
+- **Fails closed.** The plan's status is `ready`, `inconclusive` or `blocked`.
+  It is blocked by:
+  - an undeclared observed difference (from `--bundle`);
+  - an unknown change (or put to review when `unknown_change` is `review`);
+  - a class with no trusted rule;
+  - a mandatory obligation whose rule is unsupported;
+  - a dependency cycle or missing dependency.
+
+  Exit 0 means ready; anything else exits 1.
+- **Deterministic and auditable.** The same inputs in any order give the same
+  plan. The plan carries the profile version and SHA-256, so a weakened
+  profile is visible.
+- **Advisory hints.** `--hint` paths, such as files from a source diff, are
+  classified and reported, but never add or remove obligations.
+
+Classification uses declared and observed configuration differences. It is
+**not** an analysis of how source code changes propagate: an engine upgrade is
+classified `kernel_build` whatever it changed internally.
+[`examples/formal/release-profile.json`](../../examples/formal/release-profile.json)
+is an illustrative profile.
