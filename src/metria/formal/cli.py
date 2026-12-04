@@ -91,6 +91,16 @@ def add_formal_parser(subparsers: Any) -> None:
         "--hint", action="append", default=[], help="advisory changed path (repeatable)"
     )
     planner.add_argument("--json", dest="json_output", action="store_true")
+    kv = commands.add_parser(
+        "check-kv-cache", help="model-check the single-worker KV-cache model"
+    )
+    kv.add_argument("--variant", default="correct", help="correct or a faulty variant")
+    kv.add_argument("--requests", type=int, default=2)
+    kv.add_argument("--blocks", type=int, default=2)
+    kv.add_argument("--max-generation", type=int, default=2)
+    kv.add_argument("--max-states", type=int, default=500_000)
+    kv.add_argument("--output", type=Path, help="new directory for retained evidence")
+    kv.add_argument("--json", dest="json_output", action="store_true")
 
 
 def _plan(args: Any, stdout: TextIO) -> int:
@@ -115,6 +125,38 @@ def _plan(args: Any, stdout: TextIO) -> int:
     else:
         stdout.write("\n".join(explain(result)) + "\n")
     return 0 if result["status"] == "ready" else 1
+
+
+def _check_kv(args: Any, stdout: TextIO) -> int:
+    from . import kv_model
+
+    bounds = kv_model.Bounds(
+        args.requests, args.blocks, args.max_generation, args.max_states
+    )
+    report = kv_model.check(args.variant, bounds)
+    obligation, result = kv_model.documents(report)
+    if args.output is not None:
+        if args.output.exists():
+            raise FileExistsError("output already exists; choose a new directory")
+        args.output.mkdir(parents=True)
+        for name, value in (
+            ("obligation.json", obligation),
+            ("result.json", result),
+            ("report.json", report),
+        ):
+            (args.output / name).write_bytes((canonical_json(value) + "\n").encode())
+    if args.json_output:
+        stdout.write(canonical_json({"report": report, "result": result}) + "\n")
+    else:
+        trace = report["counterexample"]
+        stdout.write(
+            f"{args.variant}: {result['status']} ({report['exploration']}, "
+            f"{report['states']} states)\n"
+        )
+        if trace:
+            stdout.write("counterexample: " + " -> ".join(trace) + "\n")
+            stdout.write("violated: " + "; ".join(report["violations"]) + "\n")
+    return {"PROVED": 0, "COUNTEREXAMPLE": 1}.get(result["status"], 3)
 
 
 def _inspect(args: Any, stdout: TextIO) -> int:
@@ -175,6 +217,8 @@ def _check_gate(args: Any, stdout: TextIO) -> int:
 
 
 def formal_command(args: Any, stdout: TextIO) -> int:
+    if args.formal_command == "check-kv-cache":
+        return _check_kv(args, stdout)
     if args.formal_command == "check-gate":
         return _check_gate(args, stdout)
     if args.formal_command == "plan":
