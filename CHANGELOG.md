@@ -5,6 +5,19 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add an exact paired regression bound and trial design (#242 step 2).
+  When each prompt contributes one reference/candidate pair, paired evidence
+  adds an exact McNemar p-value and an exact one-sided 95% Clopper-Pearson
+  upper bound on the regression rate (method
+  `metria.exact_paired_regression` v1). The bound is valid and conservative
+  at any sample size.
+  - A new policy target, `quality.paired_regression_rate_upper_bound`, can
+    require that at most a given share of prompts regress.
+  - Clustered designs report `not_applicable`, and the existing paired
+    method and its policies are unchanged.
+  - `metria trial-design` estimates the independent prompts needed for a
+    non-inferiority margin.
+  - A seeded simulation of coverage, type-I error and power is retained.
 - Check speculative decoding distribution preservation (#287, staged).
   `metria formal check-speculative` enumerates the branches of one-step
   rejection sampling with exact rationals. Its output equals the target for

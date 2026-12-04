@@ -680,6 +680,7 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
             "gate",
             "report",
             "support",
+            "trial-design",
             "diagnose",
             "cost",
             "formal",

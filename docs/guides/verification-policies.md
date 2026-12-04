@@ -134,6 +134,45 @@ Simulated type-I error, coverage and power under correlated prompts are kept in
 The design is fixed-budget; there is no sequential testing. Existing Wilson and
 Newcombe targets are unchanged.
 
+#### Exact bound for one pair per prompt
+
+When every workload prompt contributes exactly **one** reference/candidate
+pair, the pairs are independent. The evidence then adds an exact section
+(method `metria.exact_paired_regression`, version `1`) with two parts:
+
+- an **exact McNemar** two-sided p-value on the regressed and improved pairs;
+- an **exact one-sided 95% Clopper-Pearson upper bound** on the regression
+  rate, the fraction of prompts that pass on the reference and fail on the
+  candidate.
+
+The bound is valid at any sample size and conservative when samples are
+small. For example, three clean pairs still give an upper bound of 0.63, so
+small samples cannot pass a tight limit. With several pairs per prompt, the
+section reports `not_applicable`, and the cluster bootstrap above applies.
+
+```json
+{"target": "quality.paired_regression_rate_upper_bound", "version": "1", "unit": "fraction", "max": 0.05}
+```
+
+This criterion passes only when, at 95% confidence, at most 5% of prompts
+regress. Its simulated coverage, and the McNemar test's type-I error and
+power, are kept in `artifacts/qualification/paired-quality/exact.json`.
+Regenerate them with `tools/qualification/paired_exact_simulation.py`.
+
+#### Planning the number of prompts
+
+`metria trial-design` estimates the independent prompts that a paired
+non-inferiority margin needs. It assumes no true change, the per-prompt
+discordance you expect, one-sided `alpha` and the target power, and it uses a
+normal approximation:
+
+```bash
+metria trial-design --margin 0.02 --discordance 0.05   # prompts for a 2-point margin
+```
+
+This is a planning aid, not a guarantee. Seeds and repeated checks on one
+prompt do not add independent units.
+
 **Serving** (`metria.serving_impact`, version `1`, from
 [serving measurements](serving-measurements.md)). Each metric has a
 `_candidate` absolute target and a `_ratio` candidate/reference target, all
