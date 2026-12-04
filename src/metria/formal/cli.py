@@ -129,6 +129,53 @@ def add_formal_parser(subparsers: Any) -> None:
     _add_kernel_parsers(commands)
     _add_speculative_parser(commands)
     _add_scheduler_parser(commands)
+    _add_distributed_parser(commands)
+
+
+def _add_distributed_parser(commands: Any) -> None:
+    distributed = commands.add_parser(
+        "check-distributed",
+        help="model-check the prefill-to-decode KV transfer protocol",
+    )
+    distributed.add_argument("--variant", default="correct", help="correct or a mutant")
+    distributed.add_argument("--requests", type=int, default=2)
+    distributed.add_argument("--max-epoch", type=int, default=2)
+    distributed.add_argument("--copies", type=int, default=2)
+    distributed.add_argument("--max-states", type=int, default=2_000_000)
+    distributed.add_argument("--output", type=Path, help="new directory for evidence")
+    distributed.add_argument("--json", dest="json_output", action="store_true")
+
+
+def _check_distributed(args: Any, stdout: TextIO) -> int:
+    from . import distributed_model
+
+    bounds = distributed_model.Bounds(
+        args.requests, args.max_epoch, args.copies, args.max_states
+    )
+    report = distributed_model.check(args.variant, bounds)
+    obligation, result = distributed_model.documents(report)
+    if args.output is not None:
+        _write_evidence(
+            args.output,
+            {
+                "obligation.json": obligation,
+                "result.json": result,
+                "report.json": report,
+            },
+        )
+    if args.json_output:
+        stdout.write(canonical_json({"report": report, "result": result}) + "\n")
+    else:
+        stdout.write(
+            f"{args.variant}: {result['status']} ({report['exploration']}, "
+            f"{report['states']} states)\n"
+        )
+        if report["counterexample"]:
+            stdout.write(
+                "counterexample: " + " -> ".join(report["counterexample"]) + "\n"
+            )
+            stdout.write("violated: " + "; ".join(report["violations"]) + "\n")
+    return {"PROVED": 0, "COUNTEREXAMPLE": 1}.get(result["status"], 3)
 
 
 def _add_scheduler_parser(commands: Any) -> None:
@@ -676,6 +723,7 @@ def _check_gate(args: Any, stdout: TextIO) -> int:
 
 
 _HANDLERS: dict[str, Any] = {
+    "check-distributed": _check_distributed,
     "check-scheduler": _check_scheduler,
     "check-speculative": _check_speculative,
     "check-kernel": _check_kernel,

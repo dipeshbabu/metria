@@ -474,3 +474,26 @@ variants each produce a minimal witness that replays with
 Liveness needs fairness assumptions and is not claimed. Native scheduler
 traces are staged. Details are in
 [`artifacts/formal/scheduler`](../../artifacts/formal/scheduler/README.md).
+
+## Distributed KV-transfer ownership (staged)
+
+`metria formal check-distributed` model-checks one narrow distributed
+protocol: handing a request's KV state from a prefill worker to a decode
+worker. The model includes:
+
+- epochs, acknowledgements and idempotent resends;
+- a network that drops, duplicates and reorders messages;
+- coordinator aborts and detected decode crashes.
+
+It checks four safety properties: no premature free, no duplicate commit, no
+stale commit and no cross-request mix. It also checks **conditional
+liveness**: from every reachable state, every request can still finish once
+failures stop.
+
+The correct protocol holds over 173,056 states. Six faulty variants yield
+replayable witnesses. One of them, `no_resend`, is a no-progress
+counterexample: a single dropped transfer stops everything.
+
+Results are model-scoped, and other topologies are unsupported. A native
+qualification recipe is documented in
+[`artifacts/formal/distributed`](../../artifacts/formal/distributed/README.md).
