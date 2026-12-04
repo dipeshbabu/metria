@@ -249,13 +249,19 @@ def test_deadline_ends_a_slow_stream(serve):
     assert len(server.requests) == 1
 
 
-def test_deadline_between_fast_lines(serve, monkeypatch):
-    # Lines keep arriving but the overall deadline passes: checked per line.
-    server = serve([_event("a", [1]), 0.05, _event("b", [2]), DONE])
-    connection = server.connection(timeout=0.02, retries=0)
-    monkeypatch.setattr(connection, "timeout_s", 0.02)
-    result = stream_completion(connection, {})
-    assert not result.ok and result.error == "deadline"
+def test_deadline_is_checked_on_every_line():
+    # Deterministic: no network timing. A line that arrives after the deadline
+    # ends the request even if the socket read itself succeeded. (A wall-clock
+    # version with a 20 ms deadline was flaky: on a slow CI host the connection
+    # itself timed out first, which is correctly reported as transport.)
+    started = time.perf_counter_ns()
+    expired = endpoint_stream._Reader(started, deadline_ns=started - 1)
+    with pytest.raises(endpoint_stream._StreamFailure) as raised:
+        expired.line(_event("a", [1]))
+    assert raised.value.kind == "deadline" and raised.value.received
+    live = endpoint_stream._Reader(started, deadline_ns=started + 10**12)
+    live.line(_event("a", [1]))
+    assert live.result.first_event_s is not None
 
 
 def test_oversized_lines_and_bodies_fail(serve, monkeypatch):
