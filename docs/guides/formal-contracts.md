@@ -66,3 +66,49 @@ metria formal check --requirement examples/formal/requirement.json \
 ```
 
 `check` exits 0 when satisfied, 1 when not, and 2 for an invalid document.
+
+## Running an SMT solver (staged)
+
+`metria formal verify` discharges one obligation with a pinned external SMT
+solver (`z3` or `cvc5`). Solvers are optional and are never installed by Metria:
+
+```bash
+metria formal inspect                      # which solvers are present, and their versions
+metria formal verify --obligation obligation.json --query negated.smt2 \
+  --assumptions assumptions.smt2 --profile z3 --solver /usr/bin/z3 \
+  --solver-version 4.13.0 --timeout 60 --memory-mb 2048 --output evidence
+```
+
+- **Polarity.** The query asserts the **negation** of the property. UNSAT means
+  no counterexample exists in the encoded domain. SAT is a `COUNTEREXAMPLE`,
+  and its model is kept as the countermodel. UNSAT maps to `BOUNDED_PASS` for a
+  bounded domain, `PROVED`/`exhaustive` for a finite one, and `PROVED`/`theorem`
+  for an unbounded one.
+- **Assumptions.** `--assumptions` is a separate, assumptions-only query. SAT
+  gives a `satisfiable` witness. UNSAT means the obligation would hold
+  vacuously, so the result cannot satisfy any requirement. Without an
+  assumptions query, give `--assumption-justification`; otherwise the witness
+  is `unknown`.
+- **Allowed SMT-LIB2.** Queries may use only `set-logic`, `set-info`,
+  `set-option` (`:produce-models`, `:random-seed`), `declare-*`, `define-*`,
+  `assert`, a single `check-sat`, `get-model` and `exit`. `include`, output
+  channels and every other command are rejected before anything runs.
+- **Pinned and bounded.**
+  - The solver's reported version must equal `--solver-version`.
+  - The solver runs without a shell, with stdin closed, a minimal
+    environment, a deadline with process-tree cleanup, and capped output.
+  - Memory is limited through `z3 -memory`. Other solvers record that memory
+    is not enforced. Network access is not isolated, and the record says so.
+- **Every outcome is labelled.** The query record's `reason` says why:
+  - `missing` and `version_mismatch` give `UNSUPPORTED`;
+  - `timeout` and `solver_unknown` give `UNKNOWN`;
+  - `solver_error`, a nonzero exit, `invalid_output` and `output_exceeded`
+    give `ERROR`.
+- **Retained evidence.** The output directory holds:
+  - the exact query bytes, the solver output and any countermodel;
+  - `execution.json` (`metria.formal_execution.v1`: solver version, command
+    fingerprint, query digests, exit code, elapsed time, limits);
+  - `result.json`, whose `evidence_sha256` hashes the execution record.
+
+Solver verdicts are `trusted_solver` evidence. No independent proof checker is
+integrated, so they are never reported as checked certificates.
