@@ -127,6 +127,49 @@ def add_formal_parser(subparsers: Any) -> None:
     _add_numeric_parser(commands)
     _add_greedy_parsers(commands)
     _add_kernel_parsers(commands)
+    _add_speculative_parser(commands)
+
+
+def _add_speculative_parser(commands: Any) -> None:
+    speculative = commands.add_parser(
+        "check-speculative",
+        help="check speculative decoding target preservation (exact model)",
+    )
+    speculative.add_argument("--variant", default="correct", help="correct or a mutant")
+    speculative.add_argument("--output", type=Path, help="new directory for evidence")
+    speculative.add_argument("--json", dest="json_output", action="store_true")
+
+
+def _check_speculative(args: Any, stdout: TextIO) -> int:
+    from . import speculative
+
+    if args.variant not in speculative.VARIANTS:
+        raise ValueError(f"variant must be one of {', '.join(speculative.VARIANTS)}")
+    report = speculative.check(args.variant)
+    obligation, result = speculative.documents(report)
+    evidence: dict[str, Any] = {
+        "report.json": report,
+        "obligation.json": obligation,
+        "result.json": result,
+    }
+    if args.variant == "correct":
+        evidence["finite_precision.json"] = speculative.finite_precision_report()
+        evidence["two_token.json"] = {
+            "correct": speculative.two_token_check(),
+            "stale_draft": speculative.two_token_check(stale_draft=True),
+        }
+    if args.output is not None:
+        _write_evidence(args.output, evidence)
+    if args.json_output:
+        stdout.write(canonical_json({"report": report, "result": result}) + "\n")
+    else:
+        stdout.write(
+            f"{args.variant}: {result['status']} over {report['pairs_checked']} "
+            f"distribution pairs; processors {report['processor_check']}\n"
+        )
+        if report["witness"]:
+            stdout.write("witness: " + canonical_json(report["witness"]) + "\n")
+    return {"PROVED": 0, "COUNTEREXAMPLE": 1}.get(result["status"], 3)
 
 
 def _add_kernel_parsers(commands: Any) -> None:
@@ -586,6 +629,7 @@ def _check_gate(args: Any, stdout: TextIO) -> int:
 
 
 _HANDLERS: dict[str, Any] = {
+    "check-speculative": _check_speculative,
     "check-kernel": _check_kernel,
     "kernel-example": _kernel_example,
     "check-kv-cache": _check_kv,

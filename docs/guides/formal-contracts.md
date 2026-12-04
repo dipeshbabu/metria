@@ -420,3 +420,31 @@ There are two backends:
 
 Controls and the qualification matrix are in
 [`artifacts/formal/kernels`](../../artifacts/formal/kernels/README.md).
+
+## Speculative decoding distribution preservation (staged)
+
+`metria formal check-speculative` checks one-step speculative (rejection)
+sampling with exact rationals. It enumerates the algorithm's branches for
+every `(p, q)` pair on a finite grid and compares the output with the target
+`p`. A processor fixture requires the output to equal the *processed* target.
+
+The ideal algorithm is PROVED at model scope. Mutants each yield a concrete
+witness:
+
+- an inverted acceptance ratio;
+- a residual taken from the target;
+- an absolute-difference residual;
+- an unprocessed residual;
+- a missing `p == q` guard.
+
+Supporting checks:
+
+- A two-token induction check passes, and a stale-draft mutant fails.
+- A float64 implementation's exact deviation (about 1e-17 total variation) is
+  reported separately.
+- Empirical agreement from samples is reported as approximate, never as
+  equality.
+
+Implementation claims stay blocked without verified engine correspondence.
+Details are in
+[`artifacts/formal/speculative`](../../artifacts/formal/speculative/README.md).

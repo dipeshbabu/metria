@@ -1,0 +1,1 @@
+{"grid":{"denominator":6,"outcomes":3},"pairs_checked":1,"processor_check":"holds","status":"violated","variant":"no_zero_mass_guard","witness":{"draft":["0","0","1"],"output":null,"problem":"residual normalization divides by zero (p == q)","target":["0","0","1"]}}

@@ -1,0 +1,1 @@
+{"grid":{"denominator":6,"outcomes":3},"pairs_checked":29,"processor_check":"violated","status":"violated","variant":"residual_from_target","witness":{"draft":["0","0","1"],"output":["0","1/36","35/36"],"problem":"output differs from target","target":["0","1/6","5/6"]}}
