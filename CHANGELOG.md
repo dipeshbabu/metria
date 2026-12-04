@@ -5,6 +5,15 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Enforce mandatory formal requirements in the release gate (#279,
+  staged). `metria gate --formal-policy --formal-evidence
+  [--require-formal-policy]` takes a trusted `metria.formal_policy.v1` and
+  resolves each obligation to satisfied, missing, duplicate, invalid,
+  not_satisfied, receipt_missing or receipt_invalid. Eligibility comes only
+  from a small rule that applies in every mode; `metria formal check-gate`
+  model-checks it exhaustively (3208 states) against an independent
+  specification, mutation tests show every guard is necessary, and the
+  artifact is retained. Without a formal policy the gate is unchanged.
 - Bind formal results to exact artifacts with signed receipts (#278,
   staged). A `metria.formal_receipt.v1` envelope binds the obligation,
   result, trusted requirement and subject identity (source revision,
