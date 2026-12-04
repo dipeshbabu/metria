@@ -1,28 +1,23 @@
-# Research artifacts
+# Retained evidence
 
 See the [third-party material and provenance policy](../docs/maintainers/third-party-material.md)
 for generated-material rights, shared manifests, and headline validation.
 
-This directory contains retained outputs used to support or reproduce the
-repository's research record.
+This directory contains the native evidence behind Metria's support claims.
 
 ## Layout
 
-- `benchmarks/legacy-raw/` — retained historical benchmark logs, including
-  negative and later-invalidated runs.
-- `niah/` — timestamped needle-in-a-haystack reports and machine-readable
-  results.
-- `mlx/` — generated MLX quality-suite reports.
-- `ablations/sparse-v-threshold/` — raw threshold-ablation logs.
-- `profiles/` — reusable hardware diagnostic baselines.
+- `qualification/` — native qualification runs for each verification profile:
+  recipes, run records, verification bundles and reports, each with a README
+  stating its scope, hardware and date.
+- `headline-manifests.json` — the qualification results that back current
+  support claims, validated in CI.
+- `provenance/` — shared manifests for bundled report examples.
 
-Artifacts are evidence, not current recommendations. Consult
-[`docs/`](../docs/index.md) for maintained guidance and
-[`research/`](../research/README.md) for the interpretation of an experiment.
+Artifacts are evidence, not recommendations. See the
+[support matrix](../docs/reference/support-matrix.md) for what each profile is
+qualified for, and [`docs/`](../docs/index.md) for maintained guidance.
 
-New artifacts should include enough metadata to identify the model, engine
-version, configuration, hardware, command, and date. Do not commit downloaded
-models, corpora, caches, or temporary build output.
-
-The [retained evidence/source mapping](provenance/README.md) records known
-reproducibility gaps and path-only redactions using shared artifact manifests.
+New artifacts should identify the model, engine version, configuration,
+hardware, command and date. Do not commit downloaded models, corpora, caches or
+temporary build output.

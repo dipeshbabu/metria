@@ -36,14 +36,14 @@ platform-portable. The constraint is which **backend** runs on your OS:
 
 vLLM and SGLang backends were both verified end-to-end on the AMD MI300X
 droplet on hybrid Qwen3.6-35B-A3B during the cross-engine bench documented
-in [`research/papers/cross-engine-mi300x.md`](../../research/papers/cross-engine-mi300x.md).
+in `research/papers/cross-engine-mi300x.md`.
 
 The llama.cpp backend needs compatible binaries (`llama-cli`,
 `llama-completion`, `llama-tokenize`, `llama-perplexity`) on the loader
 path — `LD_LIBRARY_PATH` / `ldconfig` on Linux, DLLs next to the `.exe`
 or on `PATH` on Windows. `selftest` detects this and prints the right
 remediation per OS. The trajectory capture extension is available in the
-[historical llama.cpp TurboQuant fork](../../research/archive/turboquant/historical-forks.md#llamacpp-experimental-forks)
+historical llama.cpp TurboQuant fork
 builds described by the root README; it is not embedded in this wheel. MLX is
 Apple Silicon only by upstream design.
 
@@ -68,7 +68,7 @@ Friend-tester input on Windows is welcome — open an issue with your
 
 | If you want to… | Read |
 |---|---|
-| Understand what KV Fidelity is and why it exists | This file (below) + [`research/papers/attn-rotation-and-ppl-artifact.md`](../../research/papers/attn-rotation-and-ppl-artifact.md) |
+| Understand what KV Fidelity is and why it exists | This file (below) + `research/papers/attn-rotation-and-ppl-artifact.md` |
 | Get to a real score in 30 minutes | [QUICKSTART.md](QUICKSTART.md) |
 | Read your own report (figure out what your score means) | [INTERPRETATION.md](INTERPRETATION.md) |
 | See which models score how on which KV configs | [LEADERBOARD.md](LEADERBOARD.md) |
@@ -82,7 +82,7 @@ Friend-tester input on Windows is welcome — open an issue with your
 
 A benchmaxx-resistant alternative to corpus PPL for evaluating KV-cache
 quantization quality. Replaces "lower PPL = better" — a metric the paper
-[`research/papers/attn-rotation-and-ppl-artifact.md`](../../research/papers/attn-rotation-and-ppl-artifact.md)
+`research/papers/attn-rotation-and-ppl-artifact.md`
 shows can invert sign on instruct-tuned models — with a 4-axis composite
 that ranks configurations by *distance from the fp16-KV reference*, not
 by absolute corpus likelihood.
@@ -99,7 +99,7 @@ signal is real. PPL is reading miscalibration as improvement.
 KV Fidelity rejects the PPL framing entirely: nothing matters except how
 close the quantized model's behaviour stays to its fp16 self.
 
-Read [`research/papers/attn-rotation-and-ppl-artifact.md`](../../research/papers/attn-rotation-and-ppl-artifact.md)
+Read `research/papers/attn-rotation-and-ppl-artifact.md`
 for the full motivation.
 
 ## What ships in the current source
@@ -209,7 +209,7 @@ execution, run `kv-fidelity fetch` first or pass explicit paths, then add
 | [CHANGELOG.md](CHANGELOG.md) | Full history including the v0.2 / v0.3 discoveries |
 | [MATRIX-RESULTS.md](MATRIX-RESULTS.md) | Reference numbers from the 7-model 2026-04-30 matrix |
 | [examples/](../../src/metria/fidelity/examples) | Sample JSONs + HTML reports (clean / degraded / distribution-broken / catastrophic) |
-| [research/papers/attn-rotation-and-ppl-artifact.md](../../research/papers/attn-rotation-and-ppl-artifact.md) | Why this framework exists at all (the motivation paper) |
+| research/papers/attn-rotation-and-ppl-artifact.md | Why this framework exists at all (the motivation paper) |
 
 ## File layout
 

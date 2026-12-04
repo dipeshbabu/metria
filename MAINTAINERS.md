@@ -23,7 +23,6 @@ Use [SUPPORT.md](SUPPORT.md) for public support routes,
 | TurboQuant reference | `components/turboquant-reference/` | `@dipeshbabu` | Research alpha package |
 | Repository tools | `tools/` | `@dipeshbabu` | Mixed experimental and operational tooling |
 | Maintained documentation | `docs/`, root community files | `@dipeshbabu` | Current guidance and policy |
-| Research record | `research/` | `@dipeshbabu` | Dated evidence and interpretation |
 | Generated evidence | `artifacts/` | `@dipeshbabu` | Retained benchmark and validation output |
 | CI and releases | `.github/workflows/`, package manifests | `@dipeshbabu` | Protected automation |
 
