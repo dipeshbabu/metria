@@ -5,6 +5,14 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add staged formal verification contracts (#276): strict, versioned
+  obligation, result and requirement documents (`metria.formal_*.v1`) with
+  canonical digests, and `metria formal validate|check`. Results are
+  PROVED, BOUNDED_PASS, COUNTEREXAMPLE, UNKNOWN, UNSUPPORTED or ERROR;
+  NOT_REQUIRED is rejected as a result. A requirement is satisfied only by a
+  result bound to the exact obligation, strong and deep enough, at the same
+  scope, with sufficient trust and non-vacuous assumptions. No formal
+  property is qualified and empirical verdicts are unchanged.
 - Add `metria cost` (#244 step 1): cost estimates from a bundle and an
   explicit `metria.pricing.v1` file (currency, source, date, estimate or
   observed bill; per GPU-hour or per million tokens per role). Costs use
