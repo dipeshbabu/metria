@@ -1,0 +1,26 @@
+{
+  "schema": "metria.formal_obligation.v1",
+  "obligation_id": "kv.prefix-isolation",
+  "property_id": "kv_cache.block_isolation",
+  "property_version": "1",
+  "subject": {
+    "scope": "model",
+    "ref": "abstract single-worker prefix cache (illustrative)"
+  },
+  "spec_sha256": "9293fa60130df5c2817600e2180ec2d229a8d4e72ba3b9d2d93f1c3c57cd49b3",
+  "assumptions": [
+    {
+      "id": "single-worker",
+      "statement": "one scheduler thread mutates the cache"
+    },
+    {
+      "id": "block-tokens",
+      "statement": "each block holds exactly block_size token IDs"
+    }
+  ],
+  "domain": {
+    "kind": "bounded",
+    "bound": 6,
+    "description": "up to 6 requests and 4 blocks"
+  }
+}
