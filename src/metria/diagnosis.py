@@ -428,6 +428,14 @@ def add_diagnose_parser(subparsers: Any) -> None:
     parser.add_argument("bundle", type=Path)
     parser.add_argument("--json", dest="json_output", action="store_true")
     parser.add_argument(
+        "--recipe", type=Path, help="recipe that produced the bundle (for follow-ups)"
+    )
+    parser.add_argument(
+        "--emit-follow-ups",
+        type=Path,
+        help="new directory for reviewable one-factor follow-up recipes (never run)",
+    )
+    parser.add_argument(
         "--formal-replay",
         type=Path,
         action="append",
@@ -437,6 +445,19 @@ def add_diagnose_parser(subparsers: Any) -> None:
 
 
 def diagnose_command(args: Any, stdout: TextIO) -> int:
+    if args.emit_follow_ups is not None:
+        if args.recipe is None:
+            raise ValueError("--emit-follow-ups needs --recipe")
+        from .follow_up_recipes import emit
+
+        lineage = emit(args.bundle, args.recipe, args.emit_follow_ups)
+        for row in lineage["follow_ups"]:
+            detail = row.get("recipe_file") or row.get("reason")
+            stdout.write(f"{row['status']:<9} {row['id']}: {detail}\n")
+        stdout.write(
+            f"Review the recipes in {args.emit_follow_ups}; Metria never runs them.\n"
+        )
+        return 0
     report = diagnose(args.bundle)
     for path in args.formal_replay:
         replay = json.loads(path.read_text(encoding="utf-8"))

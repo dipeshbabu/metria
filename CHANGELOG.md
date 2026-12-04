@@ -5,6 +5,16 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Generate reviewable one-factor follow-up recipes (#249 step 2).
+  `metria diagnose BUNDLE --recipe RECIPE --emit-follow-ups DIR` turns
+  diagnosis plans for endpoint changes into recipes: an A/A baseline,
+  isolating each declared setting, and sequential only. Each is
+  re-validated, with lineage listing the exact changed paths, digests and
+  request budgets.
+  - Plans outside the recipe are marked manual.
+  - It refuses tampered bundles and recipes whose digest does not match the
+    bundle.
+  - Output is published atomically and nothing is ever run.
 - Ship scoped formal verification in CI (#291, staged).
   - **Action inputs.** The reusable action takes optional `formal-policy`,
     `formal-evidence` and `require-formal-policy` inputs, passed to
