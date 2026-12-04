@@ -125,6 +125,65 @@ def add_formal_parser(subparsers: Any) -> None:
     )
     _add_counterexample_parsers(commands)
     _add_numeric_parser(commands)
+    _add_greedy_parsers(commands)
+
+
+def _add_greedy_parsers(commands: Any) -> None:
+    greedy = commands.add_parser(
+        "check-greedy", help="certify next-token greedy stability for one context"
+    )
+    greedy.add_argument(
+        "context", type=Path, help="JSON with contract, reference_logits and bound"
+    )
+    greedy.add_argument("--json", dest="json_output", action="store_true")
+    example = commands.add_parser(
+        "greedy-example", help="write the CPU worked example (FP8 weights, #284 bound)"
+    )
+    example.add_argument("--seed", type=int, default=6)
+    example.add_argument("--output", type=Path, required=True, help="new directory")
+
+
+def _check_greedy(args: Any, stdout: TextIO) -> int:
+    from . import greedy
+
+    document = _read(args.context)
+    if not isinstance(document, dict) or not {
+        "contract",
+        "reference_logits",
+        "bound",
+    } <= set(document):
+        raise ValueError("the context file needs contract, reference_logits and bound")
+    certificate = greedy.decide(
+        document["contract"], document["reference_logits"], document["bound"]
+    )
+    if args.json_output:
+        stdout.write(canonical_json(certificate) + "\n")
+    else:
+        detail = certificate.get("reason") or f"margin {certificate.get('margin')}"
+        stdout.write(
+            f"{certificate['outcome']}: token {certificate.get('token')} ({detail})\n"
+        )
+    return {"stable": 0, "certified_change": 1}.get(certificate["outcome"], 3)
+
+
+def _greedy_example(args: Any, stdout: TextIO) -> int:
+    from . import greedy
+
+    example = greedy.worked_example(args.seed)
+    _write_evidence(
+        args.output,
+        {
+            "example.json": example,
+            "insufficiency.json": greedy.insufficiency_examples(),
+        },
+    )
+    trajectory = example["trajectory"]
+    stdout.write(
+        f"seed {args.seed}: trajectory {trajectory['outcome']} "
+        f"({trajectory['certified_prefix']} tokens); coverage "
+        f"{example['coverage']['certified_stable_fraction']} certified stable\n"
+    )
+    return 0
 
 
 def _add_numeric_parser(commands: Any) -> None:
@@ -453,27 +512,26 @@ def _check_gate(args: Any, stdout: TextIO) -> int:
     return 0 if report["holds"] else 1
 
 
+_HANDLERS: dict[str, Any] = {
+    "check-kv-cache": _check_kv,
+    "check-gate": _check_gate,
+    "plan": _plan,
+    "check-greedy": _check_greedy,
+    "greedy-example": _greedy_example,
+    "check-numeric": _check_numeric,
+    "witness": _witness,
+    "replay": _replay,
+    "check-kv-trace": _check_trace,
+    "record-kv-trace": _record_trace,
+    "inspect": _inspect,
+    "verify": _verify,
+}
+
+
 def formal_command(args: Any, stdout: TextIO) -> int:
-    if args.formal_command == "check-kv-cache":
-        return _check_kv(args, stdout)
-    if args.formal_command == "check-gate":
-        return _check_gate(args, stdout)
-    if args.formal_command == "plan":
-        return _plan(args, stdout)
-    if args.formal_command == "check-numeric":
-        return _check_numeric(args, stdout)
-    if args.formal_command == "witness":
-        return _witness(args, stdout)
-    if args.formal_command == "replay":
-        return _replay(args, stdout)
-    if args.formal_command == "check-kv-trace":
-        return _check_trace(args, stdout)
-    if args.formal_command == "record-kv-trace":
-        return _record_trace(args, stdout)
-    if args.formal_command == "inspect":
-        return _inspect(args, stdout)
-    if args.formal_command == "verify":
-        return _verify(args, stdout)
+    handler = _HANDLERS.get(args.formal_command)
+    if handler is not None:
+        return int(handler(args, stdout))
     if args.formal_command == "validate":
         document = _read(args.document)
         schema = document.get("schema") if isinstance(document, dict) else None

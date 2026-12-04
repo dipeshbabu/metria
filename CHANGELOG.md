@@ -5,6 +5,21 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Certify fixed-context greedy token stability (#285, staged).
+  `metria formal check-greedy` certifies the next greedy token from the
+  reference logits and a sound bound that covers the whole vocabulary. Two
+  bounds are supported: a uniform `ε` (margin `> 2ε`) and per-logit
+  intervals (strict separation, which can also prove a change).
+  Lowest-index tie-breaking settles the equality cases. Masks, temperature,
+  EOS and `max_new_tokens` are part of the contract.
+  - Top-k-only or empirical bounds, missing logits, sampled decoding and
+    unsupported processors are `unavailable`.
+  - Loose bounds are `uncertified`, never reported as a token change.
+  - Trajectories are certified only by induction through termination.
+  - Coverage reports give their denominator and missing contexts.
+  - `metria formal greedy-example` retains a CPU worked example (FP8
+    weights bounded by #284) and exact counterexamples to top-k and
+    sampled-margin rules.
 - Certify a bounded numerical error for FP8 quantization (#284, staged).
   `metria formal check-numeric` proves that per-tensor-scaled E4M3
   (`e4m3fn`, round-to-nearest-even, saturating) quantize/dequantize has

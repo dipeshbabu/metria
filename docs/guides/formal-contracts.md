@@ -360,3 +360,33 @@ optional PyTorch comparison are supporting evidence, not the proof.
 The result is model-scoped: native kernels need matching semantics before
 the bound applies to them. Details are in
 [`artifacts/formal/numeric`](../../artifacts/formal/numeric/README.md).
+
+## Greedy token stability certificates (staged)
+
+`metria formal check-greedy CONTEXT.json` decides whether greedy decoding
+must pick the same next token. It needs a pinned context, the reference
+logits and a **sound** bound on the candidate's logits that covers the whole
+vocabulary. Two kinds of bound are supported:
+
+- a uniform `ε`, certified when the margin exceeds `2ε`;
+- per-logit intervals, certified when they are strictly separated.
+
+Lowest-index tie-breaking decides the equality cases. Masks, temperature,
+vocabulary identity, EOS and `max_new_tokens` are part of the contract.
+
+| Outcome | Meaning | Exit code |
+|---|---|---|
+| `stable` | Proven: same token | 0 |
+| `certified_change` | Proven: different token (intervals only) | 1 |
+| `uncertified` | Bound too loose; never reported as a token change | 3 |
+| `unavailable` | Top-k-only or empirical bounds, missing logits, sampled decoding or an unsupported processor | 3 |
+
+A trajectory is certified only by induction: every step through termination
+must be stable. Otherwise it is `partial`, and its local certificates are not
+a sequence guarantee. Coverage reports always give their denominator and
+their missing contexts.
+
+`metria formal greedy-example` writes a CPU worked example whose sound bound
+comes from the #284 FP8 theorem. Exact counterexamples show why top-k and
+sampled margins are not certificates. Details are in
+[`artifacts/formal/greedy`](../../artifacts/formal/greedy/README.md).
