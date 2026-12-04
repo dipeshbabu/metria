@@ -5,6 +5,18 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Check KV-cache runtime traces against the cache model (#282, staged).
+  `metria formal check-kv-trace` replays an ordered
+  `metria.kv_cache_trace.v1` event trace against the #281 transition
+  relation and invariants. Recorded reference counts and generations must
+  match, file order is normalized by sequence number, and identifiers are
+  normalized. Results are operation-scoped (BOUNDED_PASS for one run, never a
+  refinement claim). Incomplete captures are UNKNOWN, and unqualified runtime
+  profiles (including the staged vLLM v1 mapping) are UNSUPPORTED.
+  `metria formal record-kv-trace` records from an instrumented CPU reference
+  allocator. Five injected lifecycle faults are detected across seeds, and
+  event loss makes traces incomplete. Fourteen traces and checks are retained
+  under `artifacts/formal/kv-trace`.
 - Add a single-worker KV-cache model check (#281, staged).
   `metria formal check-kv-cache` explores a finite model of allocation,
   append, prefix hits, in-flight reads, completion, cancellation, preemption
