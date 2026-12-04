@@ -47,6 +47,8 @@ for example a kernel that divides in float32 adds its own rounding error.
 
 from __future__ import annotations
 
+import copy
+import functools
 import hashlib
 import math
 import struct
@@ -87,12 +89,14 @@ def decode(code: int) -> Fraction | None:
     return sign * (1 + Fraction(mantissa, 8)) * Fraction(2) ** (exponent - 7)
 
 
-def _nearest_even(value: Fraction, truncate: bool) -> int:
-    whole = math.floor(value)
+def _nearest_even(numerator: int, denominator: int, truncate: bool) -> int:
+    """Round ``numerator / denominator`` (both positive) to an integer, ties to even."""
+
+    whole, rest = divmod(numerator, denominator)
     if truncate:
         return whole
-    rest = value - whole
-    if rest > Fraction(1, 2) or (rest == Fraction(1, 2) and whole % 2):
+    twice = 2 * rest
+    if twice > denominator or (twice == denominator and whole % 2):
         return whole + 1
     return whole
 
@@ -117,22 +121,24 @@ def _scale(s: Any) -> Fraction:
 
 
 def _magnitude_code(m: Fraction, variant: str) -> int:
+    """The code of a non-negative magnitude; integer arithmetic only."""
+
     truncate = variant == "truncate"
     if variant == "fnuz_max" and m >= 240:
         return 0x77  # BUG: saturates at the E4M3 FNUZ maximum, 240
     if m >= MAX_FINITE:
         return MAX_CODE
+    n, d = m.numerator, m.denominator
     if m < MIN_NORMAL:
         if variant == "flush_subnormals":
             return 0  # BUG: subnormal results flushed to zero
-        steps = _nearest_even(m / SUBNORMAL_STEP, truncate)
-        return steps  # 8 steps is exactly the smallest normal, code 0x08
-    exponent = math.floor(math.log2(m))
-    while Fraction(2) ** exponent > m:  # guard against float log rounding
+        return _nearest_even(512 * n, d, truncate)  # 8 is exactly the smallest normal
+    exponent = n.bit_length() - d.bit_length()  # floor(log2 m) or one more
+    if (n << max(-exponent, 0)) < (d << max(exponent, 0)):
         exponent -= 1
-    while Fraction(2) ** (exponent + 1) <= m:
-        exponent += 1
-    mantissa = _nearest_even((m / Fraction(2) ** exponent - 1) * 8, truncate)
+    # mantissa = (m / 2**exponent - 1) * 8, rounded
+    scaled_n, scaled_d = 8 * n << max(-exponent, 0), d << max(exponent, 0)
+    mantissa = _nearest_even(scaled_n - 8 * scaled_d, scaled_d, truncate)
     if mantissa == 8:
         exponent, mantissa = exponent + 1, 0
     return min(((exponent + 7) << 3) | mantissa, MAX_CODE)
@@ -304,6 +310,12 @@ def _float16_values() -> Iterator[float]:
 
 def exhaustive(variant: str = "correct") -> dict[str, Any]:
     """Every float16 input at each scale: exceptional mapping, saturation, bound."""
+
+    return copy.deepcopy(_exhaustive(variant))
+
+
+@functools.lru_cache(maxsize=len(VARIANTS))
+def _exhaustive(variant: str) -> dict[str, Any]:
 
     checked = saturated = exceptional = 0
     worst = Fraction(0)

@@ -337,3 +337,26 @@ the correct build. Minimization preserves the violated invariant and, with
 reported as observed. The retained witnesses and the results for each build
 are in
 [`artifacts/formal/counterexamples`](../../artifacts/formal/counterexamples/README.md).
+
+## Certified numerical error bounds (staged)
+
+`metria formal check-numeric` certifies one primitive: per-tensor-scaled FP8
+E4M3 (`e4m3fn`) quantize/dequantize, with round-to-nearest-even and
+saturation. The reference semantics are exact rational. For `|x| <= 448 s`,
+the error is at most `max(|x|/17, s/1024)`, and both terms are attained.
+
+The result is PROVED with `checked_certificate` trust:
+
+- every interval between adjacent representable values is listed with its
+  exact worst case;
+- an independent checker re-derives the format from raw bits and verifies
+  each interval.
+
+NaN and infinities map to NaN and are checked explicitly. Mutants each
+produce an exact witness: truncation, the FNUZ maximum of 240, flushed
+subnormals, and saturated infinities. An exhaustive float16 sweep and an
+optional PyTorch comparison are supporting evidence, not the proof.
+
+The result is model-scoped: native kernels need matching semantics before
+the bound applies to them. Details are in
+[`artifacts/formal/numeric`](../../artifacts/formal/numeric/README.md).

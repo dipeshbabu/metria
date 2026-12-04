@@ -142,8 +142,19 @@ def test_exhaustive_float16_evidence():
         10240,
     )
     assert report["max_error_over_bound"] == "1" and report["violations"] == []
-    flushed = nm.exhaustive("inf_saturates")
-    assert flushed["violations"][0]["problem"] == "not NaN"
+    report["violations"].append("mutating a copy")
+    assert nm.exhaustive()["violations"] == []
+
+
+def test_exhaustive_check_flags_exceptional_and_saturation_mistakes(monkeypatch):
+    monkeypatch.setattr(
+        nm, "_float16_values", lambda: iter([math.inf, 1.0, 65504.0, 0.001953125])
+    )
+    sweep = nm._exhaustive.__wrapped__  # uncached: the cache holds real sweeps
+    assert sweep("inf_saturates")["violations"][0]["problem"] == "not NaN"
+    assert sweep("fnuz_max")["violations"][0]["problem"] == "not saturated"
+    flushed = sweep("flush_subnormals")["violations"][0]
+    assert flushed == {"x": "0.001953125", "s": "1", "problem": "error/bound 2"}
 
 
 def test_documents():
