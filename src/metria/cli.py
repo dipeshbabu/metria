@@ -34,6 +34,7 @@ COMPARISON_REPORT_SCHEMA = "metria.comparison_report.v1"
 
 def _add_workflow_parsers(subparsers: Any) -> None:
     from .baseline import add_baseline_parser
+    from .benchmark_evidence import add_benchmark_parser
     from .collector import add_collector_parser
     from .diagnosis import add_diagnose_parser
     from .doctor import add_onboarding_parsers
@@ -45,6 +46,7 @@ def _add_workflow_parsers(subparsers: Any) -> None:
         add_onboarding_parsers,
         add_baseline_parser,
         add_gate_parsers,
+        add_benchmark_parser,
         add_support_parser,
         add_diagnose_parser,
     ):
@@ -668,6 +670,7 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
             "doctor",
             "init",
             "baseline",
+            "benchmark",
             "gate",
             "report",
             "support",
@@ -734,6 +737,10 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
 
 
 def _guided_command(args: Any, out: TextIO, err: TextIO) -> int:
+    if args.command == "benchmark":
+        from .benchmark_evidence import benchmark_command
+
+        return benchmark_command(args, out)
     if args.command == "support":
         from .support_matrix import support_command
 

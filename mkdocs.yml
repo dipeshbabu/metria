@@ -120,6 +120,8 @@ nav:
           - Define a policy: guides/verification-policies.md
           - Performance measurements: guides/verification-performance.md
           - Gate a change in CI: guides/verification-ci.md
+          - Pilot a vLLM upgrade: guides/vllm-upgrade-pilot.md
+          - Compare serving benchmarks: guides/benchmark-comparison.md
           - Diagnose a result: guides/diagnosis.md
           - Repeated verification trials: guides/verification-trials.md
           - Reference baselines (staged): guides/baselines.md

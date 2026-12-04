@@ -23,7 +23,8 @@ engine configuration, model file digests and GPUs become signed,
 - A local copy of the tokenizer the servers use. Its files are hashed into the
   recipe and used to tokenize every prompt.
 - A JSONL workload whose prompts declare task checks, and a policy JSON file.
-  The result is always `PASS` or `FAIL`. To use real traffic, build the
+  A valid comparison evaluates the policy as `PASS` or `FAIL`. Invalid
+  comparisons and insufficient evidence have separate outcomes. To use real traffic, build the
   workload with [`import-traffic`](traffic-import.md).
 
 ## Prepare and verify

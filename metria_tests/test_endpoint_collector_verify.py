@@ -15,6 +15,7 @@ from metria_tests.test_endpoint_verify import POLICY, PROMPTS, _verify, servers 
 from metria.cli import main
 from metria.collector import CollectorConfig, make_handler
 from metria.evidence_envelope import TrustedKey
+from metria.gate import evaluate_gate
 from metria.preparation_endpoint import prepare_endpoint_recipe
 from metria.verification_endpoint import validate_endpoint_recipe
 
@@ -133,6 +134,17 @@ def test_collector_observed_change_passes(collectors, tmp_path):
     assert facts["engine.kv_cache_dtype"] == "fp8"
     assert "CUDA_VISIBLE_DEVICES" not in facts["environment.numerics"]
     assert "GPU-candidate" not in json.dumps(record)
+    decision, _ = evaluate_gate(
+        result.output_dir, required_facts=["engine.kv_cache_dtype"]
+    )
+    assert decision["eligible"]
+    assert {
+        role: evidence["authority"]
+        for role, evidence in decision["endpoint_evidence"].items()
+    } == {"reference": "collector_observed", "candidate": "collector_observed"}
+    decision, _ = evaluate_gate(result.output_dir, required_facts=["image.digest"])
+    assert decision["decision"] == "BLOCKED"
+    assert "candidate collector fact unavailable: image.digest" in decision["reasons"]
 
 
 def test_contradicting_collector_evidence_blocks_pass(collectors, tmp_path):

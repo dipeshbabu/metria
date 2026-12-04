@@ -5,6 +5,15 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add collector requirements to `metria gate`, `metria report`, and the reusable
+  action. Decisions report each endpoint's authority from the retained run
+  records and can require named host facts. The action blocks skipped runs and
+  refuses existing output directories.
+- Add descriptive A/A and A/B comparisons for saved vLLM 0.30.0 benchmark
+  reports. Retain source digests, check declared controls, and withhold P95 for
+  incomplete, failed, or small samples. Add a staging upgrade walkthrough and
+  correct the published CPU example's source archive commands.
+
 - Add `metria diagnose` (#249 step 1): an offline summary of a validated
   bundle's trajectory divergence, task-check and paired-quality changes,
   distribution drift, batching nondeterminism, streaming errors, numerics

@@ -17,25 +17,125 @@ prompts, generated text or configuration values.
 from __future__ import annotations
 
 import json
-from collections.abc import Mapping
+import re
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any, TextIO
+
+from .models import RunRecord
+from .verification_schema import ENDPOINT_SCOPE, VERIFICATION_ROLES
 
 SCHEMA = "metria.gate.v1"
 MODES = ("promotion", "verification")
 _ELIGIBLE = {"promotion": {"PASS"}, "verification": {"PASS", "VERIFIED"}}
+_FACT_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,127}")
 
 
-def _load(bundle: Path) -> tuple[dict[str, Any] | None, dict[str, str], str | None]:
-    from .pilot import _read_evidence
+def _load(
+    bundle: Path,
+) -> tuple[dict[str, Any] | None, dict[str, str], dict[str, RunRecord], str | None]:
+    from .pilot import _read_evidence_and_records
 
     if not (bundle / "verification.json").is_file():
-        return None, {}, "no complete verification bundle was published"
+        return None, {}, {}, "no complete verification bundle was published"
     try:
-        manifest, hashes = _read_evidence(bundle.resolve())
-    except (OSError, ValueError, KeyError, TypeError, UnicodeDecodeError) as exc:
-        return None, {}, f"verification bundle failed validation: {exc}"
-    return manifest, hashes, None
+        manifest, hashes, records = _read_evidence_and_records(bundle.resolve())
+    except (
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        AttributeError,
+        IndexError,
+        OverflowError,
+    ):
+        return None, {}, {}, "verification bundle failed validation"
+    return manifest, hashes, records, None
+
+
+def _collector_fact_names(names: Sequence[str]) -> tuple[str, ...]:
+    if (
+        isinstance(names, (str, bytes))
+        or not isinstance(names, Sequence)
+        or len(names) > 64
+        or any(
+            not isinstance(name, str) or not _FACT_NAME.fullmatch(name)
+            for name in names
+        )
+        or len(set(names)) != len(names)
+    ):
+        raise ValueError(
+            "collector fact requirements need up to 64 distinct fact names"
+        )
+    return tuple(sorted(names))
+
+
+def _collector_evidence(
+    manifest: Mapping[str, Any],
+    records: Mapping[str, RunRecord],
+    facts: tuple[str, ...],
+) -> dict[str, Any]:
+    if manifest.get("scope") != ENDPOINT_SCOPE:
+        return {}
+    result = {}
+    for role in VERIFICATION_ROLES:
+        record = records[role]
+        collector = record.observed.get("collector")
+        claimed = record.observed.get("identity_authority") == "claimed"
+        observed = (
+            record.requested.runtime.get("name") == "openai_endpoint"
+            and record.requested.runtime.get("collector") is not None
+            and isinstance(collector, Mapping)
+            and collector.get("authority") == "collector_observed"
+            and collector.get("verified") is True
+            and collector.get("stable") is True
+            and isinstance(collector.get("facts"), Mapping)
+            and not _has_collector_gap(record)
+        )
+        available = (
+            collector.get("facts")
+            if observed and isinstance(collector, Mapping)
+            else None
+        )
+        result[role] = {
+            "authority": "collector_observed"
+            if observed
+            else "claimed"
+            if claimed
+            else "unavailable",
+            "missing_required_facts": [
+                name
+                for name in facts
+                if not isinstance(available, Mapping) or available.get(name) is None
+            ],
+        }
+    return result
+
+
+def _has_collector_gap(record: RunRecord) -> bool:
+    from .verification_endpoint_trust import collector_gaps
+
+    try:
+        return bool(collector_gaps(record))
+    except (TypeError, ValueError):
+        return True
+
+
+def _collector_reasons(evidence: Mapping[str, Any]) -> list[str]:
+    if not evidence:
+        return ["collector requirements need a remote endpoint comparison"]
+    return [
+        reason
+        for role, record in evidence.items()
+        for reason in (
+            [f"{role} requires verified, stable host collector evidence"]
+            if record["authority"] != "collector_observed"
+            else [
+                f"{role} collector fact unavailable: {name}"
+                for name in record["missing_required_facts"]
+            ]
+        )
+    ]
 
 
 def _block_reasons(
@@ -57,10 +157,27 @@ def _block_reasons(
         )
     elif verdict not in _ELIGIBLE[mode]:
         reasons.append(f"verdict is {verdict}")
-    if mode == "promotion" and verdict == "PASS":
-        if not manifest.get("acceptance_policy_evaluated"):
+    criteria = (manifest.get("policy") or {}).get("criteria", ())
+    if verdict in _ELIGIBLE[mode]:
+        lifecycle = manifest.get("lifecycle") or {}
+        if (
+            manifest.get("comparison_status") != "VALID"
+            or lifecycle.get("status") != "completed"
+            or not all(
+                manifest["records"][role].get("status") == "completed"
+                for role in VERIFICATION_ROLES
+            )
+            or manifest.get("exit_code") != 0
+        ):
+            reasons.append(
+                "eligible verdict requires a valid, completed comparison and exit 0"
+            )
+    if verdict == "PASS":
+        if manifest.get("acceptance_policy_evaluated") is not True:
             reasons.append("the policy was not evaluated")
-    for criterion in (manifest.get("policy") or {}).get("criteria", ()):
+        elif manifest.get("policy_status") != "PASS" or not criteria:
+            reasons.append("PASS requires a passing policy with evaluated criteria")
+    for criterion in criteria:
         if criterion.get("result") != "PASS":
             target = criterion["criterion"]["target"]
             reasons.append(f"policy target {target}: {criterion.get('result')}")
@@ -68,13 +185,23 @@ def _block_reasons(
 
 
 def evaluate_gate(
-    bundle: str | Path, mode: str = "promotion", *, expected_exit: int | None = None
+    bundle: str | Path,
+    mode: str = "promotion",
+    *,
+    expected_exit: int | None = None,
+    require_collector: bool = False,
+    required_facts: Sequence[str] = (),
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
     """Return the gate decision and the validated manifest (if any)."""
 
     if mode not in MODES:
         raise ValueError(f"gate mode must be one of {', '.join(MODES)}")
-    manifest, hashes, error = _load(Path(bundle))
+    if not isinstance(require_collector, bool):
+        raise ValueError("require_collector must be a boolean")
+    facts = _collector_fact_names(required_facts)
+    required = require_collector or bool(facts)
+    policy = {"require_collector": required, "required_facts": list(facts)}
+    manifest, hashes, records, error = _load(Path(bundle))
     if manifest is None:
         decision = {
             "schema": SCHEMA,
@@ -84,9 +211,14 @@ def evaluate_gate(
             "verdict": None,
             "reasons": [error],
             "files_sha256": {},
+            "collector_requirements": policy,
+            "endpoint_evidence": {},
         }
         return decision, None
     reasons = _block_reasons(manifest, mode, expected_exit)
+    evidence = _collector_evidence(manifest, records, facts)
+    if required:
+        reasons.extend(_collector_reasons(evidence))
     decision = {
         "schema": SCHEMA,
         "mode": mode,
@@ -99,6 +231,8 @@ def evaluate_gate(
         "recipe_digest": manifest.get("recipe_digest"),
         "reasons": reasons,
         "files_sha256": hashes,
+        "collector_requirements": policy,
+        "endpoint_evidence": evidence,
     }
     return decision, manifest
 
@@ -162,12 +296,16 @@ def _analysis_lines(manifest: Mapping[str, Any]) -> list[str]:
     return lines or ["- none"]
 
 
-def _evidence_lines(manifest: Mapping[str, Any]) -> list[str]:
+def _evidence_lines(
+    manifest: Mapping[str, Any], endpoint_evidence: Mapping[str, Any]
+) -> list[str]:
     lines = []
     for role, record in sorted((manifest.get("records") or {}).items()):
-        authority = (record.get("observed") or {}).get("identity_authority")
-        suffix = f", identity {authority}" if authority else ""
-        lines.append(f"- {role}: {_cell(record.get('status'))}{suffix}")
+        lines.append(f"- {role}: {_cell(record.get('status'))}")
+        if role in endpoint_evidence:
+            lines.append(
+                f"  - endpoint identity: `{endpoint_evidence[role]['authority']}`"
+            )
         for gap in record.get("evidence_gaps", ()):
             lines.append(f"  - gap: {_cell(gap)}")
     for control in manifest.get("controls", ()):
@@ -226,7 +364,7 @@ def render_summary(
         "",
         "### Evidence",
         "",
-        *_evidence_lines(manifest),
+        *_evidence_lines(manifest, decision.get("endpoint_evidence", {})),
         "",
     ]
     if manifest.get("fixture_only"):
@@ -249,6 +387,9 @@ def add_gate_parsers(subparsers: Any) -> None:
         help="the verifier's exit status; a mismatch with the bundle blocks",
     )
     gate.add_argument("--summary", type=Path, help="append Markdown summary here")
+    gate.add_argument(
+        "--summary-file", type=Path, help="write a new Markdown summary file"
+    )
     gate.add_argument("--decision-output", type=Path, help="write the JSON decision")
     gate.add_argument("--json", dest="json_output", action="store_true")
     report = subparsers.add_parser(
@@ -257,6 +398,19 @@ def add_gate_parsers(subparsers: Any) -> None:
     report.add_argument("bundle", type=Path)
     report.add_argument("--mode", choices=MODES, default="promotion")
     report.add_argument("--format", choices=("markdown", "json"), default="markdown")
+    for parser in (gate, report):
+        parser.add_argument(
+            "--require-collector",
+            action="store_true",
+            help="require both endpoint runs to retain verified, stable host collector evidence",
+        )
+        parser.add_argument(
+            "--require-fact",
+            action="append",
+            default=[],
+            metavar="NAME",
+            help="require a named collector fact on both endpoints (repeatable)",
+        )
 
 
 def gate_command(args: Any, stdout: TextIO) -> int:
@@ -264,6 +418,8 @@ def gate_command(args: Any, stdout: TextIO) -> int:
         args.bundle,
         args.mode,
         expected_exit=getattr(args, "expect_exit", None),
+        require_collector=args.require_collector,
+        required_facts=args.require_fact,
     )
     if args.command == "report":
         if args.format == "json":
@@ -272,6 +428,10 @@ def gate_command(args: Any, stdout: TextIO) -> int:
             stdout.write(render_summary(decision, manifest))
         return 0
     summary = render_summary(decision, manifest)
+    if args.summary_file is not None:
+        from .verification import _write_atomic
+
+        _write_atomic(args.summary_file, summary)
     if args.summary is not None:
         with args.summary.open("a", encoding="utf-8", newline="\n") as stream:
             stream.write(summary + "\n")

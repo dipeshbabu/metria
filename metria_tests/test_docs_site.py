@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -20,6 +21,15 @@ def _module(name):
 
 hooks = _module("hooks")
 checker = _module("check_site")
+
+
+def test_cpu_guide_downloads_and_extracts_the_same_version():
+    text = (hooks.DOCS / "guides" / "metria-verify.md").read_text(encoding="utf-8")
+    install = re.search(r"^python -m pip install metria==([\d.]+)$", text, re.M)
+    assert install is not None
+    version = install[1]
+    assert f"pip download --no-deps --no-binary=:all: metria=={version}\n" in text
+    assert f"tar -xzf metria-{version}.tar.gz\ncd metria-{version}\n" in text
 
 
 def test_evidence_links_keep_revision_and_fragment_while_docs_stay_local():

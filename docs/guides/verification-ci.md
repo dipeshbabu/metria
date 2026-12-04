@@ -141,10 +141,25 @@ outputs.
 | `baseline` | empty | Stored baseline to reuse when eligible ([baselines](baselines.md)) |
 | `timeout-seconds` | `3600` | Verification time limit |
 | `install` | `true` | Set `false` when the runner already provides a pinned runtime |
-| `upload-evidence` | `false` | Also upload the raw bundle |
+| `upload-evidence` | `false` | Also upload the raw bundle from this attempt |
+| `require-collector` | `false` | Require verified and stable host collector evidence for both endpoints |
+| `required-collector-facts` | empty | Newline-separated collector facts required on both endpoints |
 
 Raw bundles stay on the runner unless you set `upload-evidence: "true"`. Run
 records contain configuration and prompt identifiers, so review them first.
+
+Set `require-collector: "true"` when endpoint promotion depends on evidence from
+the serving hosts. `metria gate` and `metria report` also accept
+`--require-collector` and repeatable `--require-fact` flags. A required fact
+implies the collector requirement for both roles. The decision JSON records the
+requirements, each endpoint's authority, and missing required fact names.
+Fact values stay in the evidence bundle. The gate uses the validated run
+records to make this decision and relies on the collector verification performed
+when Metria ran. Keep the verifier, gate, and bundle in the same trusted job.
+An existing output directory or a skipped verification attempt blocks the job.
+
+For an example that starts with a reference compared against itself, follow
+the [vLLM upgrade walkthrough](vllm-upgrade-pilot.md).
 
 Security practices:
 

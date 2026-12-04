@@ -29,10 +29,16 @@ jobs:
         env:
           METRIA_REFERENCE_URL: ${{ secrets.METRIA_REFERENCE_URL }}
           METRIA_CANDIDATE_URL: ${{ secrets.METRIA_CANDIDATE_URL }}
+          METRIA_REFERENCE_COLLECTOR: ${{ secrets.METRIA_REFERENCE_COLLECTOR }}
+          METRIA_CANDIDATE_COLLECTOR: ${{ secrets.METRIA_CANDIDATE_COLLECTOR }}
+          METRIA_COLLECTOR_KEYS: ${{ secrets.METRIA_COLLECTOR_KEYS }}
         with:
           metria-version: <version>
           recipe: .metria/endpoint-change.json
           mode: promotion
+          require-collector: "true"
+          required-collector-facts: |
+            model.files
           timeout-seconds: "3600"
           # Raw run records include configuration and prompt identifiers.
           upload-evidence: "false"
