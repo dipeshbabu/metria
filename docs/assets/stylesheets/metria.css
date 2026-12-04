@@ -42,7 +42,7 @@
 [data-md-color-scheme="slate"] .md-logo img { content: url("../metria-trace-dark.svg"); }
 .md-header__source, .md-header__button { color: var(--md-default-fg-color); }
 .md-search__form { background: var(--metria-soft); border: 1px solid var(--metria-border); border-radius: .5rem; box-shadow: none; }
-.md-search__input, .md-search__icon { color: var(--md-default-fg-color); }
+.md-search__input, .md-search__input + .md-search__icon { color: var(--md-default-fg-color); }
 .md-search__input::placeholder { color: var(--metria-muted); }
 .md-search__form:hover { background: var(--metria-soft); border-color: var(--metria-accent); }
 .md-main__inner { margin-top: 1.8rem; }
