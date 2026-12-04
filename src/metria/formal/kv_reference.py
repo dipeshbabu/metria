@@ -118,15 +118,25 @@ class ReferenceCache:
         self.record("append", request=rid, block=block, prefix=prefix, refcount=1)
         return True
 
+    def _evictable(self, block: str) -> bool:
+        unreferenced = self.refcount[block] == 0 or self.fault == "evict_referenced"
+        return block in self.lru and unreferenced and self.pins[block] == 0
+
+    def evict_block(self, block: str) -> bool:
+        """Evict one named block if the eviction policy allows it."""
+
+        if not self._evictable(block):
+            return False
+        self.lru.remove(block)
+        del self.index[self.key_of.pop(block)]
+        self.free.append(block)
+        self.record("evict", block=block, generation=self.generation[block])
+        return True
+
     def evict_one(self) -> bool:
         for block in self.lru:
-            unreferenced = self.refcount[block] == 0 or self.fault == "evict_referenced"
-            if unreferenced and self.pins[block] == 0:
-                self.lru.remove(block)
-                del self.index[self.key_of.pop(block)]
-                self.free.append(block)
-                self.record("evict", block=block, generation=self.generation[block])
-                return True
+            if self._evictable(block):
+                return self.evict_block(block)
         return False
 
     def begin_read(self, rid: str) -> None:

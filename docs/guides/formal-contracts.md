@@ -316,3 +316,24 @@ until an adapter is qualified on retained engine traces.
 The correspondence table, exclusions, injected-fault and event-loss results,
 and recording overhead are in
 [`artifacts/formal/kv-trace`](../../artifacts/formal/kv-trace/README.md).
+
+## Replayable counterexamples (staged)
+
+`metria formal witness` turns a model counterexample or a failing runtime
+trace into a versioned, tamper-evident `metria.formal_counterexample.v1`
+witness with a stable regression ID. Trace witnesses are redacted first, and
+writing any witness requires `--reviewed`. `metria formal replay` interprets
+the witness in one of two harnesses and never runs commands from it:
+
+- the model;
+- Metria's CPU reference allocator.
+
+Outcomes keep model and runtime evidence apart: `reproduced_in_model`,
+`reproduced_in_runtime`, `not_reproduced`, `inconclusive` and `unsupported`.
+Use `--expect not_reproduced` to make a witness a CI regression test against
+the correct build. Minimization preserves the violated invariant and, with
+`--preserve-runtime`, reproduction on a chosen build. `metria diagnose
+--formal-replay` adds replays as findings. Only a runtime reproduction is
+reported as observed. The retained witnesses and the results for each build
+are in
+[`artifacts/formal/counterexamples`](../../artifacts/formal/counterexamples/README.md).

@@ -5,6 +5,25 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Turn formal counterexamples into replayable regression tests (#283,
+  staged).
+  - `metria formal witness` writes a versioned, tamper-evident
+    `metria.formal_counterexample.v1` witness with a stable regression ID,
+    from a #281 model counterexample, explicit model operations, or a
+    failing #282 trace. Trace witnesses are redacted (namespaces and prefixes
+    become pseudonyms), and export requires `--reviewed`.
+  - `metria formal replay` interprets witnesses in the model harness or on
+    the CPU reference allocator. It never runs commands from the witness.
+    Outcomes are reproduced_in_model, reproduced_in_runtime, not_reproduced,
+    inconclusive and unsupported, and `--expect` turns a replay into a CI
+    regression test.
+  - Deterministic delta debugging preserves the violated invariant and,
+    optionally, runtime reproduction.
+  - Tampered, malformed, oversized and mismatched-subject witnesses are
+    rejected.
+  - `metria diagnose --formal-replay` adds findings; only a runtime
+    reproduction counts as observed.
+  - Seven witnesses and their replays are retained.
 - Check KV-cache runtime traces against the cache model (#282, staged).
   `metria formal check-kv-trace` replays an ordered
   `metria.kv_cache_trace.v1` event trace against the #281 transition

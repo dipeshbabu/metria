@@ -123,6 +123,107 @@ def add_formal_parser(subparsers: Any) -> None:
     record.add_argument(
         "--overhead", action="store_true", help="also measure recording overhead"
     )
+    _add_counterexample_parsers(commands)
+
+
+def _add_counterexample_parsers(commands: Any) -> None:
+    witness = commands.add_parser(
+        "witness", help="write a replayable counterexample witness (reviewed export)"
+    )
+    source = witness.add_mutually_exclusive_group(required=True)
+    source.add_argument("--from-model", metavar="VARIANT", help="faulty model variant")
+    source.add_argument("--from-trace", type=Path, help="trace whose check fails")
+    witness.add_argument(
+        "--operations", help="explicit model actions separated by ';' (--from-model)"
+    )
+    witness.add_argument("--minimize", action="store_true")
+    witness.add_argument(
+        "--preserve-runtime",
+        metavar="FAULT",
+        help="while minimizing, keep reproduction on this reference build",
+    )
+    witness.add_argument("--budget", type=int, default=2000, help="minimization checks")
+    witness.add_argument("--output", type=Path, required=True, help="new witness file")
+    witness.add_argument(
+        "--reviewed",
+        action="store_true",
+        help="confirm the redacted witness was reviewed before export",
+    )
+    replay = commands.add_parser(
+        "replay", help="replay a counterexample witness in a harness (no commands run)"
+    )
+    replay.add_argument("witness", type=Path)
+    replay.add_argument("--harness", choices=("model", "reference"), default="model")
+    replay.add_argument("--fault", default="none", help="reference build under test")
+    replay.add_argument(
+        "--obligation", type=Path, help="obligation the witness must target"
+    )
+    replay.add_argument("--expect", help="expected outcome; exit 0 only on a match")
+    replay.add_argument("--output", type=Path, help="new replay report file")
+    replay.add_argument("--json", dest="json_output", action="store_true")
+
+
+def _witness(args: Any, stdout: TextIO) -> int:
+    from . import counterexample as cx
+
+    if not args.reviewed:
+        raise ValueError(
+            "witnesses may hold private trace structure: review it, then pass --reviewed"
+        )
+    if args.output.exists():
+        raise FileExistsError("output already exists; choose a new file")
+    if args.from_trace is not None:
+        witness = cx.from_trace(_read(args.from_trace))
+    elif args.operations:
+        steps = [op.strip() for op in args.operations.split(";") if op.strip()]
+        witness = cx.from_model_operations(args.from_model, steps)
+    else:
+        from . import kv_model
+
+        report = kv_model.check(args.from_model)
+        witness = cx.from_model_report(report, *kv_model.documents(report))
+    if args.minimize:
+        witness, stats = cx.minimize(witness, args.budget, args.preserve_runtime)
+        stdout.write(
+            f"minimized {stats['before']} -> {stats['after']} operations "
+            f"in {stats['checks']} checks"
+            + (" (budget exhausted)" if stats["budget_exhausted"] else "")
+            + "\n"
+        )
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_bytes((canonical_json(witness) + "\n").encode())
+    stdout.write(
+        f"{witness['regression_id']} ({witness['violated']}, "
+        f"{len(witness['operations'])} operations) -> {args.output}\n"
+    )
+    return 0
+
+
+def _replay(args: Any, stdout: TextIO) -> int:
+    from . import counterexample as cx
+
+    if args.expect is not None and args.expect not in cx.OUTCOMES:
+        raise ValueError(f"--expect must be one of {', '.join(cx.OUTCOMES)}")
+    obligation = None if args.obligation is None else _read(args.obligation)
+    report = cx.replay(_read(args.witness), args.harness, args.fault, obligation)
+    if args.output is not None:
+        if args.output.exists():
+            raise FileExistsError("output already exists; choose a new file")
+        args.output.write_bytes((canonical_json(report) + "\n").encode())
+    if args.json_output:
+        stdout.write(canonical_json(report) + "\n")
+    else:
+        stdout.write(
+            f"{report['regression_id']} [{args.harness}]: {report['outcome']} "
+            f"({report['reason']})\n"
+        )
+        for violation in report["violations"]:
+            stdout.write(f"violated: {violation}\n")
+    if args.expect is not None:
+        return 0 if report["outcome"] == args.expect else 1
+    if report["outcome"].startswith("reproduced"):
+        return 0
+    return 1 if report["outcome"] == "not_reproduced" else 3
 
 
 def _write_evidence(output: Path, documents: dict[str, Any]) -> None:
@@ -300,6 +401,10 @@ def formal_command(args: Any, stdout: TextIO) -> int:
         return _check_gate(args, stdout)
     if args.formal_command == "plan":
         return _plan(args, stdout)
+    if args.formal_command == "witness":
+        return _witness(args, stdout)
+    if args.formal_command == "replay":
+        return _replay(args, stdout)
     if args.formal_command == "check-kv-trace":
         return _check_trace(args, stdout)
     if args.formal_command == "record-kv-trace":
