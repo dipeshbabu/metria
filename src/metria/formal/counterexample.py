@@ -84,6 +84,10 @@ _FIELDS = {
 }
 
 
+_KINDS = ("kv_model", "kv_trace", "scheduler_model")
+_SCHEDULER_BOUNDS = ("requests", "blocks", "batch", "length")
+
+
 class CounterexampleError(ValueError):
     """A witness is malformed, tampered with, too large or mismatched."""
 
@@ -99,7 +103,8 @@ def _seal(witness: dict[str, Any]) -> dict[str, Any]:
         "violated": witness["violated"],
         "bounds": witness["bounds"],
     }
-    witness["regression_id"] = "kv-" + _digest(core)[:16]
+    prefix = "sched-" if witness["origin"].get("kind") == "scheduler_model" else "kv-"
+    witness["regression_id"] = prefix + _digest(core)[:16]
     witness.pop("witness_sha256", None)
     witness["witness_sha256"] = _digest(witness)
     return witness
@@ -112,25 +117,25 @@ def _name(violation: str) -> str:
 def from_model_report(
     report: dict[str, Any], obligation: dict[str, Any], result: dict[str, Any]
 ) -> dict[str, Any]:
-    """A witness from a violated #281 model-check report and its documents."""
+    """A witness from a violated model-check report (#281 or #288) and its documents."""
 
     if report.get("status") != "violated" or not report.get("counterexample"):
         raise CounterexampleError("the model check found no counterexample")
     _bound(obligation, result)
+    scheduler = report.get("schema") == "metria.scheduler_model_check.v1"
+    keys = _SCHEDULER_BOUNDS if scheduler else ("requests", "blocks", "max_generation")
     return _seal(
         {
             "schema": SCHEMA,
             "origin": {
-                "kind": "kv_model",
+                "kind": "scheduler_model" if scheduler else "kv_model",
                 "backend": result["backend"],
                 "variant": report["variant"],
             },
             **_identity(obligation),
             "model_version": report["model_version"],
             "initial_state": "empty",
-            "bounds": {
-                k: report["bounds"][k] for k in ("requests", "blocks", "max_generation")
-            },
+            "bounds": {k: report["bounds"][k] for k in keys},
             "operations": list(report["counterexample"][1:]),
             "violated": _name(report["violations"][0]),
             "symbolic_values": {},
@@ -252,7 +257,7 @@ def validate_witness(
             f"witness exceeds the {MAX_OPERATIONS}-operation limit"
         )
     kind = value["origin"].get("kind") if isinstance(value["origin"], dict) else None
-    if kind not in ("kv_model", "kv_trace") or value["initial_state"] != "empty":
+    if kind not in _KINDS or value["initial_state"] != "empty":
         raise CounterexampleError("unknown witness origin or initial state")
     if value["symbolic_values"] != {}:
         raise CounterexampleError("KV witnesses carry no symbolic values")
@@ -348,7 +353,32 @@ def _outcome(outcome: str, reason: str, **extra: Any) -> dict[str, Any]:
     return {"outcome": outcome, "reason": reason, "violations": [], **extra}
 
 
+def _replay_scheduler(witness: dict[str, Any]) -> dict[str, Any]:
+    from . import scheduler_model as sm
+
+    variant = witness["origin"]["variant"]
+    try:
+        bounds = sm.Bounds(**{k: witness["bounds"][k] for k in _SCHEDULER_BOUNDS})
+        bounds.validate()
+    except (KeyError, TypeError, ValueError) as error:
+        raise CounterexampleError(f"witness bounds are invalid: {error}") from None
+    stopped, found = sm.replay(variant, bounds, list(witness["operations"]))
+    if stopped is not None:
+        return _outcome("not_reproduced", stopped)
+    if any(_name(v) == witness["violated"] for v in found):
+        return _outcome(
+            "reproduced_in_model",
+            f"the {variant} scheduler model reaches the violation",
+            violations=found,
+        )
+    return _outcome(
+        "not_reproduced", "the final state violates nothing", violations=found
+    )
+
+
 def _replay_model(witness: dict[str, Any]) -> dict[str, Any]:
+    if witness["origin"]["kind"] == "scheduler_model":
+        return _replay_scheduler(witness)
     if witness["origin"]["kind"] == "kv_trace":
         report = kt.check_trace(
             _trace(witness["operations"], witness["origin"]["profile"], "witness")
@@ -470,6 +500,11 @@ class ReferenceSteps:
 
 
 def _replay_reference(witness: dict[str, Any], fault: str) -> dict[str, Any]:
+    if witness["origin"]["kind"] == "scheduler_model":
+        return _outcome(
+            "unsupported",
+            "no qualified runtime mapping for the scheduler model (native traces are staged)",
+        )
     if witness["origin"]["kind"] == "kv_model":
         events = model_events(witness)
         if isinstance(events, str):

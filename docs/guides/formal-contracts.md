@@ -448,3 +448,29 @@ Supporting checks:
 Implementation claims stay blocked without verified engine correspondence.
 Details are in
 [`artifacts/formal/speculative`](../../artifacts/formal/speculative/README.md).
+
+## Scheduling and request lifecycle (staged)
+
+`metria formal check-scheduler` explores every reachable state of a bounded,
+single-worker scheduler model. It covers admission, queueing, batched
+prefill and decode with KV block growth, preemption, client cancellation
+with acknowledgement, completion and errors.
+
+The following safety invariants are checked in each state:
+
+- at most one terminal event per request;
+- no tokens after an acknowledged cancel;
+- block conservation and unique ownership;
+- no use of freed blocks;
+- no token delivered to the wrong request;
+- batch and length bounds hold;
+- deadlock freedom.
+
+The correct model holds (44,676 states at the default bounds). Duplicate
+completion, cancellation race, token misassociation, leak and use-after-free
+variants each produce a minimal witness that replays with
+`metria formal replay` (#283).
+
+Liveness needs fairness assumptions and is not claimed. Native scheduler
+traces are staged. Details are in
+[`artifacts/formal/scheduler`](../../artifacts/formal/scheduler/README.md).

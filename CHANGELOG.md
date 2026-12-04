@@ -5,6 +5,17 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Model-check single-worker scheduling and the request lifecycle (#288,
+  staged). `metria formal check-scheduler` explores a bounded model of
+  admission, batching, prefill and decode with KV block growth, preemption,
+  acknowledged cancellation, completion and errors. It checks unique
+  termination, no execution after an acknowledged cancel, block conservation
+  and ownership, no use after free, correct token delivery, batch and length
+  bounds, and deadlock freedom.
+  - The correct model holds over 44,676 states.
+  - Five faulty variants yield minimal witnesses, which replay with #283
+    (`sched-` regression IDs).
+  - Liveness is a stated assumption, and native traces are staged.
 - Replay declared arrival schedules on endpoints (#246 step 2, staged).
   - An `arrival` block, set with `--arrival-*` options in
     `metria recipe prepare-endpoint`, sends both deployments the same planned
