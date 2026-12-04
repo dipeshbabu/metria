@@ -5,6 +5,17 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Qualify hybrid verification against controlled mutations (#290,
+  staged). `metria formal qualification` runs 32 CPU-only cases (synthetic
+  mutants, valid changes, an A/A control, a resource limit and an
+  unsupported claim) through the formal check, a seeded empirical check
+  with a fixed budget, and a fail-closed hybrid.
+  - Results report detection by bug class, false blocks, inconclusive
+    counts and deterministic work. Inconclusive never counts as detected.
+  - In the retained run, formal and hybrid detect 24/24 and empirical 20/24,
+    with no false blocks.
+  - Every bug is labelled synthetic. The historical-defect slot is
+    documented as unavailable rather than filled.
 - Model-check a distributed KV-transfer ownership protocol (#289,
   staged). `metria formal check-distributed` checks the prefill-to-decode
   hand-off: epochs, acknowledgements, idempotent resend, and a dropping,

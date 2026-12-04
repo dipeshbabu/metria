@@ -130,6 +130,38 @@ def add_formal_parser(subparsers: Any) -> None:
     _add_speculative_parser(commands)
     _add_scheduler_parser(commands)
     _add_distributed_parser(commands)
+    _add_qualification_parser(commands)
+
+
+def _add_qualification_parser(commands: Any) -> None:
+    suite = commands.add_parser(
+        "qualification", help="run the formal-versus-empirical qualification suite"
+    )
+    suite.add_argument("--output", type=Path, help="new directory for the results")
+    suite.add_argument("--json", dest="json_output", action="store_true")
+
+
+def _qualification(args: Any, stdout: TextIO) -> int:
+    import time
+
+    from . import qualification
+
+    started = time.perf_counter()
+    results = qualification.run()
+    elapsed = time.perf_counter() - started
+    if args.output is not None:
+        _write_evidence(
+            args.output,
+            {"catalog.json": qualification.export_catalog(), "results.json": results},
+        )
+    if args.json_output:
+        stdout.write(canonical_json(results) + "\n")
+        return 0
+    for method, row in results["summary"].items():
+        counts = ", ".join(f"{k} {v}" for k, v in row["counts"].items())
+        stdout.write(f"{method}: detected {row['detected_of_bugs']} ({counts})\n")
+    stdout.write(f"elapsed {elapsed:.1f} s on this machine (not retained)\n")
+    return 0
 
 
 def _add_distributed_parser(commands: Any) -> None:
@@ -723,6 +755,7 @@ def _check_gate(args: Any, stdout: TextIO) -> int:
 
 
 _HANDLERS: dict[str, Any] = {
+    "qualification": _qualification,
     "check-distributed": _check_distributed,
     "check-scheduler": _check_scheduler,
     "check-speculative": _check_speculative,
