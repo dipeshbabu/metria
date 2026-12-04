@@ -1,0 +1,9 @@
+{
+  "schema": "metria.formal_requirement.v1",
+  "property_id": "kv_cache.block_isolation",
+  "property_version": "1",
+  "min_strength": "bounded",
+  "min_bound": 6,
+  "scope": "model",
+  "min_trust": "trusted_solver"
+}

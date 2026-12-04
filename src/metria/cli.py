@@ -39,6 +39,7 @@ def _add_workflow_parsers(subparsers: Any) -> None:
     from .cost import add_cost_parser
     from .diagnosis import add_diagnose_parser
     from .doctor import add_onboarding_parsers
+    from .formal.cli import add_formal_parser
     from .gate import add_gate_parsers
     from .support_matrix import add_support_parser
 
@@ -51,6 +52,7 @@ def _add_workflow_parsers(subparsers: Any) -> None:
         add_support_parser,
         add_diagnose_parser,
         add_cost_parser,
+        add_formal_parser,
     ):
         add(subparsers)
 
@@ -678,6 +680,7 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
             "support",
             "diagnose",
             "cost",
+            "formal",
         }:
             return _guided_command(args, out, err)
         if args.command == "recipe" and args.recipe_command in {
@@ -752,6 +755,10 @@ def _guided_command(args: Any, out: TextIO, err: TextIO) -> int:
         from .cost import cost_command
 
         return cost_command(args, out)
+    if args.command == "formal":
+        from .formal.cli import formal_command
+
+        return formal_command(args, out)
     if args.command == "diagnose":
         from .diagnosis import diagnose_command
 

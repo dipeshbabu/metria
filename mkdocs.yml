@@ -126,6 +126,7 @@ nav:
           - Estimate cost: guides/cost.md
           - Repeated verification trials: guides/verification-trials.md
           - Reference baselines (staged): guides/baselines.md
+      - Formal contracts (staged): guides/formal-contracts.md
       - Runtime qualification: guides/runtime-qualification.md
       - vLLM qualification: guides/vllm-qualification.md
       - Staged capabilities: guides/staged-capabilities.md
