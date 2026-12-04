@@ -18,6 +18,14 @@ inputs:
     description: "promotion (only explicit policy PASS is eligible) or verification (VERIFIED also accepted)."
     required: false
     default: promotion
+  require-collector:
+    description: Require stable collector-observed evidence on both endpoint runs.
+    required: false
+    default: "false"
+  required-collector-facts:
+    description: Newline-separated collector fact names required on both endpoint runs.
+    required: false
+    default: ""
   output:
     description: New directory for the verification bundle.
     required: false
@@ -105,6 +113,10 @@ runs:
         TIMEOUT_SECONDS: ${{ inputs.timeout-seconds }}
       run: |
         set -uo pipefail
+        if [[ -z "$OUTPUT" || -e "$OUTPUT" || -L "$OUTPUT" ]]; then
+          echo "::error::Use a new output directory for each verification attempt"
+          exit 2
+        fi
         args=(verify "$RECIPE" --output "$OUTPUT" --json)
         if [ -n "$BASELINE" ]; then args+=(--baseline "$BASELINE"); fi
         timeout --signal=INT --kill-after=60 "$TIMEOUT_SECONDS" metria "${args[@]}" \
@@ -123,44 +135,64 @@ runs:
         OUTPUT: ${{ inputs.output }}
         MODE: ${{ inputs.mode }}
         VERIFY_EXIT: ${{ steps.verify.outputs.exit-code }}
+        REQUIRE_COLLECTOR: ${{ inputs.require-collector }}
+        REQUIRED_FACTS: ${{ inputs.required-collector-facts }}
       run: |
         set -uo pipefail
-        dir="$RUNNER_TEMP/metria-gate"
-        rm -rf "$dir" && mkdir -p "$dir"
-        expect=()
-        if [ -n "$VERIFY_EXIT" ]; then expect=(--expect-exit "$VERIFY_EXIT"); fi
-        if ! command -v metria >/dev/null; then
-          echo "::error::metria is not installed; no evidence was gated"
+        dir=$(mktemp -d "$RUNNER_TEMP/metria-gate.XXXXXXXX") || exit 1
+        echo "directory=$dir" >> "$GITHUB_OUTPUT"
+        blocked() {
+          printf '# Metria gate: BLOCKED\n\n%s\n' "$1" > "$dir/summary.md"
+          printf '%s\n' '{"decision":"BLOCKED","eligible":false,"verdict":null}' > "$dir/decision.json"
+          cat "$dir/summary.md" >> "$GITHUB_STEP_SUMMARY"
           echo "decision=BLOCKED" >> "$GITHUB_OUTPUT"
           exit 1
-        fi
-        metria report "$OUTPUT" --mode "$MODE" > "$dir/summary.md" || true
-        metria gate "$OUTPUT" --mode "$MODE" "${expect[@]}" \
-          --summary "$GITHUB_STEP_SUMMARY" --decision-output "$dir/decision.json" --json \
-          > "$dir/gate-stdout.json"
+        }
+        [[ "$VERIFY_EXIT" =~ ^[0-9]+$ ]] || blocked "Verification did not run in this job. Check the preflight and verifier steps."
+        command -v metria >/dev/null || blocked "Metria is not installed."
+        args=(gate "$OUTPUT" --mode "$MODE" --expect-exit "$VERIFY_EXIT")
+        case "$REQUIRE_COLLECTOR" in
+          true) args+=(--require-collector) ;;
+          false) ;;
+          *) blocked "require-collector must be true or false." ;;
+        esac
+        while IFS= read -r fact; do
+          fact=${fact%$'\r'}
+          if [[ -n "$fact" ]]; then args+=("--require-fact=$fact"); fi
+        done <<< "$REQUIRED_FACTS"
+        metria "${args[@]}" --summary-file "$dir/summary.md" \
+          --decision-output "$dir/decision.json"
         code=$?
-        python - "$dir/decision.json" >> "$GITHUB_OUTPUT" <<'PY'
+        [[ -s "$dir/summary.md" && -s "$dir/decision.json" ]] || blocked "The gate could not write a complete decision. Check the gate step."
+        cat "$dir/summary.md" >> "$GITHUB_STEP_SUMMARY"
+        python_cmd=python
+        command -v "$python_cmd" >/dev/null || python_cmd=python3
+        if ! "$python_cmd" - "$dir/decision.json" "$code" >> "$GITHUB_OUTPUT" <<'PY'
         import json, sys
-        try:
-            data = json.load(open(sys.argv[1], encoding="utf-8"))
-        except (OSError, ValueError):
-            data = {"decision": "BLOCKED", "verdict": ""}
+        with open(sys.argv[1], encoding="utf-8") as stream:
+            data = json.load(stream)
+        expected = "ELIGIBLE" if sys.argv[2] == "0" else "BLOCKED"
+        if data["decision"] != expected:
+            sys.exit(1)
         print(f"decision={data['decision']}")
         print(f"verdict={data.get('verdict') or ''}")
         PY
+        then
+          blocked "The gate could not publish its step outputs."
+        fi
         exit $code
 
     - name: Upload gate summary
-      if: always()
+      if: always() && steps.gate.outputs.directory != ''
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: ${{ inputs.artifact-name }}-summary
-        path: ${{ runner.temp }}/metria-gate/
+        path: ${{ steps.gate.outputs.directory }}/
         if-no-files-found: warn
         retention-days: ${{ inputs.retention-days }}
 
     - name: Upload raw evidence (explicit opt-in)
-      if: always() && inputs.upload-evidence == 'true'
+      if: always() && inputs.upload-evidence == 'true' && steps.verify.outputs.exit-code != ''
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
       with:
         name: ${{ inputs.artifact-name }}-evidence

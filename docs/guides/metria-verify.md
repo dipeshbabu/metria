@@ -32,8 +32,8 @@ archive contains the setup helpers. Download and extract it from PyPI:
 
 ```bash
 python -m pip download --no-deps --no-binary=:all: metria==0.1.7
-tar -xzf metria-0.1.6.tar.gz
-cd metria-0.1.6
+tar -xzf metria-0.1.7.tar.gz
+cd metria-0.1.7
 ```
 
 The archive and checksums are also available in the

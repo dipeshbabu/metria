@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, TextIO
 
+from .models import RunRecord
 from .onboarding import _json, _read
 from .records import run_evidence_digest, run_record_digest, run_record_from_data
 from .reporting import render_verification
@@ -84,7 +85,9 @@ def _bundle_file(directory: Path, name: str) -> bytes:
     return data
 
 
-def _read_evidence(directory: Path) -> tuple[dict[str, Any], dict[str, str]]:
+def _read_evidence_and_records(
+    directory: Path,
+) -> tuple[dict[str, Any], dict[str, str], dict[str, RunRecord]]:
     manifest_bytes = _bundle_file(directory, "verification.json")
     manifest = _json(manifest_bytes.decode("utf-8"))
     if not isinstance(manifest, dict) or manifest.get("schema") != VERIFICATION_SCHEMA:
@@ -95,6 +98,7 @@ def _read_evidence(directory: Path) -> tuple[dict[str, Any], dict[str, str]]:
     if not isinstance(records, Mapping) or set(records) != set(VERIFICATION_ROLES):
         raise ValueError("pilot evidence requires both retained run records")
     files = {"verification.json": manifest_bytes}
+    run_records = {}
     for role in VERIFICATION_ROLES:
         row = records[role]
         name = f"{role}.run.json"
@@ -114,6 +118,7 @@ def _read_evidence(directory: Path) -> tuple[dict[str, Any], dict[str, str]]:
                 "pilot run record content does not match the saved verification"
             )
         files[name] = content
+        run_records[role] = record
     report = _bundle_file(directory, "report.md")
     try:
         # Reports rendered before 0.1.7 escaped identifier quotes; accept the
@@ -130,6 +135,11 @@ def _read_evidence(directory: Path) -> tuple[dict[str, Any], dict[str, str]]:
     hashes = {
         name: hashlib.sha256(content).hexdigest() for name, content in files.items()
     }
+    return manifest, hashes, run_records
+
+
+def _read_evidence(directory: Path) -> tuple[dict[str, Any], dict[str, str]]:
+    manifest, hashes, _ = _read_evidence_and_records(directory)
     return manifest, hashes
 
 
