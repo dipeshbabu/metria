@@ -194,6 +194,10 @@ _TARGETS = MappingProxyType(
                     "quality.check_regressions", "task_check_regressions", upper=None
                 ),
                 _impact_target(
+                    "quality.paired_regression_rate_upper_bound",
+                    "task_regression_rate_upper",
+                ),
+                _impact_target(
                     "performance.candidate_latency_seconds",
                     "candidate_latency_seconds",
                     upper=None,

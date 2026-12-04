@@ -41,6 +41,7 @@ def _add_workflow_parsers(subparsers: Any) -> None:
     from .doctor import add_onboarding_parsers
     from .formal.cli import add_formal_parser
     from .gate import add_gate_parsers
+    from .measurements.paired_exact import add_trial_parser
     from .support_matrix import add_support_parser
 
     for add in (
@@ -50,6 +51,7 @@ def _add_workflow_parsers(subparsers: Any) -> None:
         add_gate_parsers,
         add_benchmark_parser,
         add_support_parser,
+        add_trial_parser,
         add_diagnose_parser,
         add_cost_parser,
         add_formal_parser,
@@ -751,6 +753,10 @@ def _guided_command(args: Any, out: TextIO, err: TextIO) -> int:
         from .support_matrix import support_command
 
         return support_command(args, out)
+    if args.command == "trial-design":
+        from .measurements.paired_exact import trial_command
+
+        return trial_command(args, out)
     if args.command == "cost":
         from .cost import cost_command
 
