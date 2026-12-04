@@ -169,6 +169,19 @@ def paired_comparison(
         "task_check_clusters": float(len(clusters)),
         "task_check_regressions": float(regressions),
     }
+    from . import paired_exact
+
+    if all(size == 1 for _, size in clusters.values()):
+        # Independent pairs: the exact bound is valid at any sample size.
+        exact, exact_values = paired_exact.exact_paired(
+            regressions, improvements, len(pairs)
+        )
+        evidence["exact"] = exact
+        values.update(exact_values)
+    else:
+        evidence["exact"] = paired_exact.not_applicable(
+            "several correlated pairs per prompt; use the cluster bootstrap interval"
+        )
     if len(clusters) < MIN_CLUSTERS:
         return {
             **evidence,

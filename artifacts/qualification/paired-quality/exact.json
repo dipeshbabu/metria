@@ -1,0 +1,49 @@
+{
+  "schema": "metria.paired_exact_simulation.v1",
+  "method": "metria.exact_paired_regression",
+  "method_version": "1",
+  "simulations_per_scenario": 2000,
+  "interpretation": "upper_bound_coverage should be at least 0.95 in every scenario, up to Monte Carlo error (about +/-0.01 at 2000 simulations). mcnemar_rejection_rate is the type-I error in A/A rows (nominal at most 0.05; the exact test is conservative) and the power in drop rows.",
+  "results": [
+    {
+      "scenario": "aa-50",
+      "pairs": 50,
+      "regression_probability": 0.05,
+      "improvement_probability": 0.05,
+      "upper_bound_coverage": 1.0,
+      "mcnemar_rejection_rate": 0.0065
+    },
+    {
+      "scenario": "aa-200",
+      "pairs": 200,
+      "regression_probability": 0.1,
+      "improvement_probability": 0.1,
+      "upper_bound_coverage": 0.9695,
+      "mcnemar_rejection_rate": 0.0335
+    },
+    {
+      "scenario": "drop-50",
+      "pairs": 50,
+      "regression_probability": 0.15,
+      "improvement_probability": 0.02,
+      "upper_bound_coverage": 0.947,
+      "mcnemar_rejection_rate": 0.4925
+    },
+    {
+      "scenario": "drop-200",
+      "pairs": 200,
+      "regression_probability": 0.08,
+      "improvement_probability": 0.02,
+      "upper_bound_coverage": 0.9595,
+      "mcnemar_rejection_rate": 0.7175
+    },
+    {
+      "scenario": "rare-regressions-500",
+      "pairs": 500,
+      "regression_probability": 0.01,
+      "improvement_probability": 0.0,
+      "upper_bound_coverage": 0.962,
+      "mcnemar_rejection_rate": 0.3755
+    }
+  ]
+}
