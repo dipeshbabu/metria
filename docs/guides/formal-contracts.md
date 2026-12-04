@@ -521,3 +521,48 @@ Every bug is a synthetic mutant, and the historical-defect slot is
 documented as unavailable. See
 [`artifacts/formal/qualification`](../../artifacts/formal/qualification/README.md)
 for the limitations.
+
+## Reading formal evidence
+
+| You see | It means | It does not mean |
+|---|---|---|
+| `PROVED`, `exhaustive`, `scope: model` | Every state or input of the stated finite model or domain was checked | Anything about an engine, kernel or deployment |
+| `PROVED`, `theorem`, `checked_certificate` | A certificate was re-verified by an independent checker (for example, the #284 FP8 bound) | That the native kernel has the same semantics |
+| `trusted_solver` | Metria's own checker, or a pinned solver, is trusted for the result | An independently checked proof |
+| `BOUNDED_PASS` | Correct up to the stated bound only (for example, one observed trace) | Correct beyond the bound |
+| Trace `conforms` (`scope: operation`) | This one recorded run is a behaviour of the model | That the implementation refines the model |
+| `UNKNOWN`, `UNSUPPORTED`, `ERROR` | Nothing was established | A pass. These always block a requirement |
+
+`metria support` lists every formal property as **staged**: model-qualified
+only, with no implementation qualification until engine correspondence is
+verified. No result here is a universal safety guarantee.
+
+## Formal release checklist
+
+Before tagging a release that changes formal behaviour:
+
+1. **Schemas.** Did any `metria.formal_*`, `metria.kv_*`,
+   `metria.kernel_contract` or `metria.*_model_check` schema change?
+   - Bump its version.
+   - Document the migration in the changelog.
+   - Keep validators rejecting unknown versions.
+2. **Toolchain.** Pin and record solver and backend versions (`metria formal
+   inspect`). Requalify any retained result that depends on them.
+3. **Negative controls.**
+   - Every retained mutant still yields its counterexample.
+   - `metria formal qualification` still reports no false blocks.
+   - Each retained artifact regenerates byte for byte, which its test checks.
+4. **Redaction.**
+   - Witnesses and summaries carry no prompts, keys or raw prefixes.
+   - Trace witnesses stay pseudonymized.
+   - Exporting a witness still requires `--reviewed`.
+5. **Trust roots.**
+   - Policies live outside candidate checkouts.
+   - Receipt key rings and revocation lists are current.
+6. **Support matrix.**
+   - Update `metria support` entries and regenerate
+     `docs/reference/support-matrix.md`.
+   - Nothing is promoted from staged to qualified without retained native
+     evidence.
+7. **Offline reproduction.** Every retained artifact's README states the exact
+   command that regenerates it, without network access or GPUs.

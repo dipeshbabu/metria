@@ -26,6 +26,21 @@ inputs:
     description: Newline-separated collector fact names required on both endpoint runs.
     required: false
     default: ""
+  formal-policy:
+    description: >-
+      Optional trusted metria.formal_policy.v1 file. It must live outside the
+      candidate checkout (for example fetched from the base branch into
+      RUNNER_TEMP) so a candidate cannot edit its own requirements.
+    required: false
+    default: ""
+  formal-evidence:
+    description: Directory of formal results (and receipts) for the formal policy.
+    required: false
+    default: ""
+  require-formal-policy:
+    description: Block when no formal policy is supplied.
+    required: false
+    default: "false"
   output:
     description: New directory for the verification bundle.
     required: false
@@ -137,6 +152,9 @@ runs:
         VERIFY_EXIT: ${{ steps.verify.outputs.exit-code }}
         REQUIRE_COLLECTOR: ${{ inputs.require-collector }}
         REQUIRED_FACTS: ${{ inputs.required-collector-facts }}
+        FORMAL_POLICY: ${{ inputs.formal-policy }}
+        FORMAL_EVIDENCE: ${{ inputs.formal-evidence }}
+        REQUIRE_FORMAL: ${{ inputs.require-formal-policy }}
       run: |
         set -uo pipefail
         dir=$(mktemp -d "$RUNNER_TEMP/metria-gate.XXXXXXXX") || exit 1
@@ -160,6 +178,21 @@ runs:
           fact=${fact%$'\r'}
           if [[ -n "$fact" ]]; then args+=("--require-fact=$fact"); fi
         done <<< "$REQUIRED_FACTS"
+        if [[ -n "${FORMAL_POLICY:-}" ]]; then
+          [[ -f "$FORMAL_POLICY" ]] || blocked "The formal policy file does not exist."
+          policy=$(realpath "$FORMAL_POLICY")
+          workspace=$(realpath "${GITHUB_WORKSPACE:-$PWD}")
+          case "$policy" in
+            "$workspace"/*) blocked "The formal policy must come from a trusted location outside the candidate checkout, for example fetched from the base branch into RUNNER_TEMP." ;;
+          esac
+          args+=(--formal-policy "$policy")
+          if [[ -n "${FORMAL_EVIDENCE:-}" ]]; then args+=(--formal-evidence "$FORMAL_EVIDENCE"); fi
+        fi
+        case "${REQUIRE_FORMAL:-false}" in
+          true) args+=(--require-formal-policy) ;;
+          false) ;;
+          *) blocked "require-formal-policy must be true or false." ;;
+        esac
         metria "${args[@]}" --summary-file "$dir/summary.md" \
           --decision-output "$dir/decision.json"
         code=$?

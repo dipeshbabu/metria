@@ -91,46 +91,76 @@ def add_formal_parser(subparsers: Any) -> None:
         "--hint", action="append", default=[], help="advisory changed path (repeatable)"
     )
     planner.add_argument("--json", dest="json_output", action="store_true")
-    kv = commands.add_parser(
-        "check-kv-cache", help="model-check the single-worker KV-cache model"
+    for add in (
+        _add_kv_parsers,
+        _add_counterexample_parsers,
+        _add_numeric_parser,
+        _add_greedy_parsers,
+        _add_kernel_parsers,
+        _add_speculative_parser,
+        _add_scheduler_parser,
+        _add_distributed_parser,
+        _add_qualification_parser,
+        _add_requirements_parser,
+    ):
+        add(commands)
+
+
+def _add_requirements_parser(commands: Any) -> None:
+    check = commands.add_parser(
+        "requirements",
+        help="check formal evidence against a trusted policy (never a promotion)",
     )
-    kv.add_argument("--variant", default="correct", help="correct or a faulty variant")
-    kv.add_argument("--requests", type=int, default=2)
-    kv.add_argument("--blocks", type=int, default=2)
-    kv.add_argument("--max-generation", type=int, default=2)
-    kv.add_argument("--max-states", type=int, default=500_000)
-    kv.add_argument("--output", type=Path, help="new directory for retained evidence")
-    kv.add_argument("--json", dest="json_output", action="store_true")
-    trace = commands.add_parser(
-        "check-kv-trace", help="replay a recorded KV-cache trace against the model"
+    check.add_argument(
+        "--policy", type=Path, required=True, help="trusted formal policy"
     )
-    trace.add_argument("trace", type=Path, help="metria.kv_cache_trace.v1 document")
-    trace.add_argument(
-        "--output", type=Path, help="new directory for retained evidence"
+    check.add_argument(
+        "--evidence", type=Path, required=True, help="formal evidence directory"
     )
-    trace.add_argument("--json", dest="json_output", action="store_true")
-    record = commands.add_parser(
-        "record-kv-trace", help="record a trace from the CPU reference allocator"
+    check.add_argument(
+        "--summary-file", type=Path, help="write a redacted Markdown summary"
     )
-    record.add_argument("--seed", type=int, default=0)
-    record.add_argument("--steps", type=int, default=300)
-    record.add_argument("--blocks", type=int, default=6)
-    record.add_argument("--fault", default="none", help="none or an injected fault")
-    record.add_argument(
-        "--drop-every", type=int, default=0, help="drop every n-th event"
+    check.add_argument("--json", dest="json_output", action="store_true")
+
+
+def _requirements(args: Any, stdout: TextIO) -> int:
+    from datetime import datetime, timezone
+
+    from . import gate_policy
+
+    policy = gate_policy.validate_policy(_read(args.policy))
+    evidence = gate_policy.load_evidence(args.evidence)
+    rows = gate_policy.resolve(
+        policy, evidence, record=None, now=datetime.now(timezone.utc)
     )
-    record.add_argument("--output", type=Path, required=True, help="new trace file")
-    record.add_argument(
-        "--overhead", action="store_true", help="also measure recording overhead"
+    facts = gate_policy.Facts(
+        True, True, True, "promotion", tuple(r["outcome"] for r in rows)
     )
-    _add_counterexample_parsers(commands)
-    _add_numeric_parser(commands)
-    _add_greedy_parsers(commands)
-    _add_kernel_parsers(commands)
-    _add_speculative_parser(commands)
-    _add_scheduler_parser(commands)
-    _add_distributed_parser(commands)
-    _add_qualification_parser(commands)
+    satisfied, _ = gate_policy.decide(facts)
+    report: dict[str, Any] = {
+        "schema": "metria.formal_requirements_check.v1",
+        "formal_requirements": "satisfied" if satisfied else "blocked",
+        "scope": "formal requirements only; promotion still requires metria gate "
+        "with validated empirical evidence",
+        "obligations": rows,
+    }
+    lines = [
+        f"# Formal requirements: {report['formal_requirements'].upper()}",
+        "",
+        "| Obligation | Outcome | Reasons |",
+        "|---|---|---|",
+    ]
+    for row in rows:
+        reasons = "; ".join(row["reasons"]).replace("|", "/") or "-"
+        lines.append(f"| `{row['obligation_id']}` | {row['outcome']} | {reasons} |")
+    lines += ["", report["scope"] + "."]
+    if args.summary_file is not None:
+        args.summary_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    if args.json_output:
+        stdout.write(canonical_json(report) + "\n")
+    else:
+        stdout.write("\n".join(lines) + "\n")
+    return 0 if satisfied else 1
 
 
 def _add_qualification_parser(commands: Any) -> None:
@@ -368,6 +398,41 @@ def _kernel_example(args: Any, stdout: TextIO) -> int:
         verdict = "qualified" if row["qualified"] else "rejected"
         stdout.write(f"{label}: {verdict}\n")
     return 0
+
+
+def _add_kv_parsers(commands: Any) -> None:
+    kv = commands.add_parser(
+        "check-kv-cache", help="model-check the single-worker KV-cache model"
+    )
+    kv.add_argument("--variant", default="correct", help="correct or a faulty variant")
+    kv.add_argument("--requests", type=int, default=2)
+    kv.add_argument("--blocks", type=int, default=2)
+    kv.add_argument("--max-generation", type=int, default=2)
+    kv.add_argument("--max-states", type=int, default=500_000)
+    kv.add_argument("--output", type=Path, help="new directory for retained evidence")
+    kv.add_argument("--json", dest="json_output", action="store_true")
+    trace = commands.add_parser(
+        "check-kv-trace", help="replay a recorded KV-cache trace against the model"
+    )
+    trace.add_argument("trace", type=Path, help="metria.kv_cache_trace.v1 document")
+    trace.add_argument(
+        "--output", type=Path, help="new directory for retained evidence"
+    )
+    trace.add_argument("--json", dest="json_output", action="store_true")
+    record = commands.add_parser(
+        "record-kv-trace", help="record a trace from the CPU reference allocator"
+    )
+    record.add_argument("--seed", type=int, default=0)
+    record.add_argument("--steps", type=int, default=300)
+    record.add_argument("--blocks", type=int, default=6)
+    record.add_argument("--fault", default="none", help="none or an injected fault")
+    record.add_argument(
+        "--drop-every", type=int, default=0, help="drop every n-th event"
+    )
+    record.add_argument("--output", type=Path, required=True, help="new trace file")
+    record.add_argument(
+        "--overhead", action="store_true", help="also measure recording overhead"
+    )
 
 
 def _add_greedy_parsers(commands: Any) -> None:
@@ -755,6 +820,7 @@ def _check_gate(args: Any, stdout: TextIO) -> int:
 
 
 _HANDLERS: dict[str, Any] = {
+    "requirements": _requirements,
     "qualification": _qualification,
     "check-distributed": _check_distributed,
     "check-scheduler": _check_scheduler,
