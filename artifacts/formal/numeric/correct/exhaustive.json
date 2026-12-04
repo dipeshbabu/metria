@@ -1,0 +1,1 @@
+{"exceptional":10240,"in_domain":227046,"inputs":"all 65536 float16 bit patterns","max_error_over_bound":"1","saturated":90394,"scales":["1","0.5","0.0078125","0.37","3"],"variant":"correct","violations":[]}
