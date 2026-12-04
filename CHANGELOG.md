@@ -5,6 +5,16 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Accept trusted external evaluator scores (#247 step 3).
+  `metria external-scores BUNDLE --scores --trusted` binds precomputed
+  evaluator results (`metria.external_scores.v1`) to the exact outputs
+  retained in a bundle, by role, prompt and output digest. The evaluator
+  must be on a release-owner allowlist (`metria.trusted_evaluators.v1`).
+  - Untrusted evaluators, mismatched, missing, duplicate or unknown scores,
+    and invalid bundles are rejected.
+  - Valid results report pass rates and paired regressions, with optional
+    thresholds.
+  - Metria never executes evaluator code.
 - Generate reviewable one-factor follow-up recipes (#249 step 2).
   `metria diagnose BUNDLE --recipe RECIPE --emit-follow-ups DIR` turns
   diagnosis plans for endpoint changes into recipes: an A/A baseline,
