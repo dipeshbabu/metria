@@ -5,6 +5,13 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add `metria cost` (#244 step 1): cost estimates from a bundle and an
+  explicit `metria.pricing.v1` file (currency, source, date, estimate or
+  observed bill; per GPU-hour or per million tokens per role). Costs use
+  only measured requests and native token counts; zero denominators and
+  missing counts are withheld, GPU-hour figures are labelled single-stream
+  upper bounds, cold starts are excluded from the comparison, mixed pricing
+  bases give no ratio, and `--max-ratio` fails closed.
 - Remove the `components/` workspace: `turboquant-reference` (the source-only
   NumPy TurboQuant research implementation) and `kv-fidelity` (a
   compatibility bridge that only forwarded `kv_fidelity` imports to

@@ -123,6 +123,7 @@ nav:
           - Pilot a vLLM upgrade: guides/vllm-upgrade-pilot.md
           - Compare serving benchmarks: guides/benchmark-comparison.md
           - Diagnose a result: guides/diagnosis.md
+          - Estimate cost: guides/cost.md
           - Repeated verification trials: guides/verification-trials.md
           - Reference baselines (staged): guides/baselines.md
       - Runtime qualification: guides/runtime-qualification.md
