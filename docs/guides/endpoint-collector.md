@@ -74,6 +74,15 @@ servers on different hosts or GPUs can still be compared.
 Both runs must configure a collector, or neither. Without collectors the
 profile keeps its claim-only behavior and says so in every report.
 
+## Native evidence
+
+The [retained L4 run](../../artifacts/qualification/endpoint-collector-l4/README.md)
+compares two `vllm serve` processes (KV cache `auto` and `fp8`) with a
+collector beside each. The declared change passes as `collector_observed`. A
+false declaration and an untrusted key give `INSUFFICIENT_EVIDENCE`, and an
+undeclared `max_model_len` difference gives `NOT_COMPARABLE`. Claim-only mode
+gives the same measurements with `claimed` identity.
+
 ## Threat model and limits
 
 - A valid signature proves the envelope came from a holder of a trusted key and

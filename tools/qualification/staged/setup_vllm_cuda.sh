@@ -9,6 +9,21 @@ log() { printf '\n== %s\n' "$*"; }
 
 log host
 nvidia-smi --query-gpu=name,compute_cap,driver_version,memory.total --format=csv
+# Data-center GPUs on drivers older than CUDA 12.9 (for example R550) can run
+# the cu129 wheel through NVIDIA forward compatibility: install
+# cuda-compat-12-9 first. Every result records the driver it ran on.
+if [ -d /usr/local/cuda-12.9/compat ]; then
+  export LD_LIBRARY_PATH=/usr/local/cuda-12.9/compat${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
+  echo "using CUDA 12.9 forward compatibility libraries"
+fi
+# FlashInfer JIT-compiles kernels at engine start and needs nvcc 12.8+. Images
+# with an older toolkit need cuda-nvcc-12-9 cuda-cudart-dev-12-9 cuda-cccl-12-9
+# cuda-nvrtc-dev-12-9 libcurand-dev-12-9 libcublas-dev-12-9 from NVIDIA's apt
+# repository; the qualification scripts then use CUDA_HOME=/usr/local/cuda-12.9.
+if [ -x /usr/local/cuda-12.9/bin/nvcc ]; then
+  export CUDA_HOME=/usr/local/cuda-12.9 PATH=/usr/local/cuda-12.9/bin:$PATH
+fi
+nvcc --version 2>/dev/null | tail -1 || echo "nvcc not found"
 df -h / | tail -1
 python3 --version
 
@@ -48,6 +63,13 @@ uv pip install --quiet --python venv/bin/python \
   --extra-index-url https://download.pytorch.org/whl/cu129 \
   --index-strategy unsafe-best-match --override overrides.txt \
   "wheels/$wheel" "torch==2.13.0+cu129" "setuptools==84.0.0"
+# Transitive dependencies drift (for example torchcodec 1.0.0 is a CUDA 13
+# build that breaks `vllm serve`). Reinstall exactly what the qualified
+# environment recorded (artifacts/qualification/vllm-0.30.0/cuda).
+uv pip install --quiet --python venv/bin/python --no-deps \
+  --extra-index-url https://download.pytorch.org/whl/cu129 \
+  --index-strategy unsafe-best-match \
+  -r metria-src/tools/qualification/staged/vllm-0.30.0-cu129-pins.txt
 du -sh "$UV_CACHE_DIR" venv
 venv/bin/python - <<'EOF'
 import importlib.metadata as m
