@@ -40,6 +40,7 @@ DECLARED_TO_FACT = {
     "tensor_parallel_size": "engine.tensor_parallel_size",
     "pipeline_parallel_size": "engine.pipeline_parallel_size",
     "max_model_len": "engine.max_model_len",
+    "max_num_seqs": "engine.max_num_seqs",
     "model_revision": "model.revision",
 }
 _PLACEMENT_VARIABLES = frozenset({"CUDA_VISIBLE_DEVICES"})

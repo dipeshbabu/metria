@@ -25,13 +25,14 @@ ROGUE = TrustedKey("hosts-2026-11", "hmac-sha256", b"r" * 32)
 SMI = "0, NVIDIA L4, 8.9, 23034, 595.91.07, GPU-{role}\n"
 
 
-def _proc(tmp_path, role, kv):
+def _proc(tmp_path, role, kv, extra=()):
     root = tmp_path / f"proc-{role}"
     pid_dir = root / "100"
     pid_dir.mkdir(parents=True)
     argv = ["python3", "-m", "vllm.entrypoints.cli.main", "serve", "/srv/model"]
     if kv != "auto":
         argv += ["--kv-cache-dtype", kv]
+    argv += list(extra)
     (pid_dir / "cmdline").write_bytes(b"\0".join(a.encode() for a in argv) + b"\0")
     env = {
         "CUDA_VISIBLE_DEVICES": "0" if role == "reference" else "1",
@@ -49,6 +50,7 @@ class Collectors:
         self.monkeypatch = monkeypatch
         self.servers = []
         self.kv = {"reference": "auto", "candidate": "fp8"}
+        self.argv = {"reference": (), "candidate": ()}
         self.keys = {"reference": KEY, "candidate": KEY}
         self.drivers = {"reference": ["595.91.07"], "candidate": ["595.91.07"]}
         ring = {
@@ -71,7 +73,9 @@ class Collectors:
                 return SMI.format(role=role).replace("595.91.07", driver)
 
             config = CollectorConfig(
-                pid=100, proc_root=_proc(self.tmp_path, role, self.kv[role]), run=smi
+                pid=100,
+                proc_root=_proc(self.tmp_path, role, self.kv[role], self.argv[role]),
+                run=smi,
             )
             server = ThreadingHTTPServer(
                 ("127.0.0.1", 0), make_handler(config, self.keys[role])
@@ -92,15 +96,15 @@ def collectors(servers, tmp_path, monkeypatch):  # noqa: F811
     instance.close()
 
 
-def _recipe(tmp_path, trust=None, declared=("auto", "fp8")):
+def _recipe(tmp_path, trust=None, declared=("auto", "fp8"), extra=({}, {})):
     return prepare_endpoint_recipe(
         model_id="served-model",
         tokenizer_dir=tmp_path / "tok",
         prompts=PROMPTS,
         reference_url_env="REF_URL",
         candidate_url_env="CAND_URL",
-        reference_declared={"kv_cache_dtype": declared[0]},
-        candidate_declared={"kv_cache_dtype": declared[1]},
+        reference_declared={"kv_cache_dtype": declared[0], **extra[0]},
+        candidate_declared={"kv_cache_dtype": declared[1], **extra[1]},
         policy=POLICY,
         max_tokens=3,
         collector={
@@ -157,6 +161,45 @@ def test_contradicting_collector_evidence_blocks_pass(collectors, tmp_path):
     assert manifest["verdict"] == "INSUFFICIENT_EVIDENCE"
     gaps = manifest["records"]["candidate"]["evidence_gaps"]
     assert any("contradicts runtime.declared.kv_cache_dtype" in gap for gap in gaps)
+
+
+def test_declared_scheduler_capacity_change_is_collector_observed(collectors, tmp_path):
+    collectors.kv["candidate"] = "auto"
+    collectors.argv = {
+        "reference": ("--max-num-seqs", "16"),
+        "candidate": ("--max-num-seqs", "1"),
+    }
+    collectors.start()
+    recipe = _recipe(
+        tmp_path,
+        declared=("auto", "auto"),
+        extra=({"max_num_seqs": 16}, {"max_num_seqs": 1}),
+    )
+    vary = set(recipe.study.comparison.vary)
+    assert "runtime.declared.max_num_seqs" in vary
+    assert "observed.collector.facts.engine.max_num_seqs" in vary
+    assert "runtime.declared.kv_cache_dtype" not in vary
+    manifest = _verify(recipe, tmp_path / "out").manifest
+    assert manifest["verdict"] == "PASS", json.dumps(manifest, default=str)[:3000]
+    assert manifest["change"]["identity_authority"] == "collector_observed"
+
+
+def test_contradicted_scheduler_capacity_blocks_pass(collectors, tmp_path):
+    collectors.kv["candidate"] = "auto"
+    collectors.argv = {
+        "reference": ("--max-num-seqs", "16"),
+        "candidate": ("--max-num-seqs", "16"),
+    }
+    collectors.start()
+    recipe = _recipe(
+        tmp_path,
+        declared=("auto", "auto"),
+        extra=({"max_num_seqs": 16}, {"max_num_seqs": 1}),
+    )
+    manifest = _verify(recipe, tmp_path / "out").manifest
+    assert manifest["verdict"] == "INSUFFICIENT_EVIDENCE"
+    gaps = manifest["records"]["candidate"]["evidence_gaps"]
+    assert any("contradicts runtime.declared.max_num_seqs" in gap for gap in gaps)
 
 
 def test_untrusted_signature_blocks_pass(collectors, tmp_path):

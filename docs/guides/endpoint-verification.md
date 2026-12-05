@@ -56,7 +56,9 @@ the recipe, run records, reports or error messages.
 `--reference-declared` and `--candidate-declared` (repeatable `KEY=VALUE`)
 state what each deployment is. Allowed keys: `engine`, `engine_version`,
 `model_root`, `model_revision`, `max_model_len`, `dtype`, `kv_cache_dtype`,
-`tensor_parallel_size`, `pipeline_parallel_size`, `hardware`.
+`tensor_parallel_size`, `pipeline_parallel_size`, `max_num_seqs`, `hardware`.
+`max_num_seqs` declares a scheduler capacity change (concurrent sequences
+per engine); collectors check it against `engine.max_num_seqs`.
 
 - Keys whose values differ are the intended change. Preparation derives
   `comparison.vary` from them; the verifier rejects any other `vary`.
