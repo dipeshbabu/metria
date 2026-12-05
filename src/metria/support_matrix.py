@@ -293,7 +293,11 @@ def _other_entries(vllm: dict[str, tuple[str, ...]]) -> tuple[Entry, ...]:
             ("Linux host",),
             ("process flags", "model files", "GPU inventory"),
             "endpoint-collector.md",
-            notes="No native two-server evidence retained yet.",
+            (_q("endpoint-collector-l4"),),
+            notes=(
+                "Native two-server evidence on one L4 with vLLM 0.30.0; "
+                "collector_observed is not hardware attestation."
+            ),
         ),
     )
 

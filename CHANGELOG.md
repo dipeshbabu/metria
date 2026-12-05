@@ -5,6 +5,13 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Retain native GPU evidence for signed host evidence collectors (#238):
+  two `vllm serve` processes on one L4 with a collector beside each. A
+  declared FP8 KV-cache change passes as `collector_observed`; a contradicted
+  declaration and an untrusted key give `INSUFFICIENT_EVIDENCE`; an undeclared
+  `max_model_len` difference gives `NOT_COMPARABLE`; claim-only mode is
+  unchanged. The CUDA setup script pins the recorded vLLM 0.30.0 environment
+  and supports drivers older than CUDA 12.9 through forward compatibility.
 - Check a recipe's support status before launch (#250 step 2).
   `metria doctor --recipe RECIPE` resolves the verification profile that
   would accept the recipe and reports its support-matrix status:

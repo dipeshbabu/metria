@@ -1,0 +1,298 @@
+{
+  "acceptance_policy_evaluated": false,
+  "analyses": [
+    {
+      "diagnostics": {},
+      "error_type": null,
+      "message_sha256": null,
+      "metric_errors": {},
+      "metrics": {},
+      "name": "kv_fidelity.trajectory_match",
+      "reason": "pair is not directly comparable under the study plan",
+      "status": "skipped",
+      "version": "0.3.4"
+    },
+    {
+      "diagnostics": {},
+      "error_type": null,
+      "message_sha256": null,
+      "metric_errors": {},
+      "metrics": {},
+      "name": "metria.verification_impact",
+      "reason": "pair is not directly comparable under the study plan",
+      "status": "skipped",
+      "version": "1"
+    },
+    {
+      "diagnostics": {},
+      "error_type": null,
+      "message_sha256": null,
+      "metric_errors": {},
+      "metrics": {},
+      "name": "metria.trajectory_kld",
+      "reason": "pair is not directly comparable under the study plan",
+      "status": "skipped",
+      "version": "0.1.0"
+    }
+  ],
+  "change": {
+    "candidate": {
+      "kv_cache_dtype": "auto"
+    },
+    "identity_authority": "collector_observed",
+    "parameter": "declared_endpoint_configuration",
+    "reference": {
+      "kv_cache_dtype": "auto"
+    }
+  },
+  "comparison": {
+    "comparable_metrics": [
+      "request_latency_seconds",
+      "task_check_pass_rate",
+      "trajectory_mean_steps",
+      "trajectory_nonempty_capture_rate"
+    ],
+    "compatible": false,
+    "incompatible_metrics": {},
+    "issues": [
+      {
+        "dimension": "observed.collector.facts.engine.max_model_len",
+        "reason": "undeclared comparison-relevant difference"
+      },
+      {
+        "dimension": "observed.identity.model.max_model_len",
+        "reason": "controlled dimension differs"
+      },
+      {
+        "dimension": "observed.identity_snapshots.after.model.max_model_len",
+        "reason": "undeclared comparison-relevant difference"
+      },
+      {
+        "dimension": "observed.identity_snapshots.before.model.max_model_len",
+        "reason": "undeclared comparison-relevant difference"
+      }
+    ],
+    "waived_differences": []
+  },
+  "comparison_plan": {
+    "block_by": [],
+    "control": [
+      "measurements",
+      "model",
+      "scenario",
+      "trial_policy"
+    ],
+    "vary": [
+      "observed.endpoint",
+      "observed.identity.endpoint",
+      "resolved.collector.deployment",
+      "resolved.collector.role",
+      "resolved.collector.url_env",
+      "resolved.runtime.base_url_env",
+      "runtime.base_url_env",
+      "runtime.collector.deployment",
+      "runtime.collector.role",
+      "runtime.collector.url_env"
+    ]
+  },
+  "comparison_status": "NOT_COMPARABLE",
+  "controls": [
+    {
+      "dimension": "measurements",
+      "role": "control",
+      "status": "matched"
+    },
+    {
+      "dimension": "model",
+      "role": "control",
+      "status": "matched"
+    },
+    {
+      "dimension": "scenario",
+      "role": "control",
+      "status": "matched"
+    },
+    {
+      "dimension": "trial_policy",
+      "role": "control",
+      "status": "matched"
+    }
+  ],
+  "exit_code": 3,
+  "hardware": {
+    "accelerators": [],
+    "host": {
+      "cpu_count": 64,
+      "hostname_sha256": "565fc57620d4af6c69b86312418c80cd9d22980c5bab9926adf042da35ee4f09"
+    },
+    "metadata": {
+      "accelerator_detection": "runtime_or_adapter_required"
+    },
+    "platform": {
+      "machine": "x86_64",
+      "processor": "x86_64",
+      "release": "6.8.0-138-generic",
+      "system": "Linux",
+      "version": "#138~22.04.1-Ubuntu SMP PREEMPT_DYNAMIC Fri Aug  7 13:43:15 UTC "
+    },
+    "software": {
+      "python_executable": "python",
+      "python_implementation": "CPython",
+      "python_version": "3.12.16"
+    }
+  },
+  "implementation": {
+    "name": "metria.verify",
+    "source_sha256": "a4bc31bf6687f960dd014bb420d97b515afef5ab30e5621b0b65b2aa972003f2",
+    "version": "0.1.7"
+  },
+  "lifecycle": {
+    "records": {
+      "candidate": "completed",
+      "reference": "completed"
+    },
+    "status": "completed"
+  },
+  "performance": {
+    "available": false,
+    "label": "Client-side request latency (includes network)",
+    "reason": "reference/candidate comparison gate did not pass",
+    "schema": "metria.performance_impact.v1",
+    "unsupported_metrics": [
+      "ttft",
+      "inter_token_latency",
+      "decode_throughput",
+      "peak_device_memory",
+      "kv_memory"
+    ]
+  },
+  "policy": {
+    "criteria": [
+      {
+        "criterion": {
+          "min": 1.0,
+          "target": "quality.candidate_pass_rate",
+          "unit": "fraction",
+          "version": "1"
+        },
+        "observed_source": {},
+        "observed_value": null,
+        "reason": "verification gate: NOT_COMPARABLE",
+        "result": "NOT_EVALUATED",
+        "target_identity": {
+          "direction": "higher_is_better",
+          "kind": "number",
+          "name": "quality.candidate_pass_rate",
+          "source": {
+            "aggregation": "mean",
+            "analysis": {
+              "name": "metria.verification_impact",
+              "version": "1"
+            },
+            "metric": {
+              "direction": "higher_is_better",
+              "method": "metria.task_check_comparison",
+              "name": "candidate_task_pass_rate",
+              "unit": "fraction",
+              "version": "1"
+            },
+            "normalization_divisor": 1.0
+          },
+          "unit": "fraction",
+          "version": "1"
+        }
+      },
+      {
+        "criterion": {
+          "max": 0.5,
+          "target": "behavior.trajectory_kld_mean",
+          "unit": "nats",
+          "version": "0.1.0"
+        },
+        "observed_source": {},
+        "observed_value": null,
+        "reason": "verification gate: NOT_COMPARABLE",
+        "result": "NOT_EVALUATED",
+        "target_identity": {
+          "direction": "lower_is_better",
+          "kind": "number",
+          "name": "behavior.trajectory_kld_mean",
+          "qualification": "staged",
+          "source": {
+            "aggregation": "mean_over_shared_context_steps",
+            "analysis": {
+              "name": "metria.trajectory_kld",
+              "version": "0.1.0"
+            },
+            "metric": {
+              "direction": "lower_is_better",
+              "method": "metria.trajectory_kld",
+              "name": "trajectory_kld_mean",
+              "unit": "nats",
+              "version": "0.1.0"
+            },
+            "normalization_divisor": 1.0
+          },
+          "unit": "nats",
+          "version": "0.1.0"
+        }
+      }
+    ],
+    "gate": "NOT_COMPARABLE",
+    "policy_schema": "metria.verification_policy.v1",
+    "schema": "metria.policy_evaluation.v1",
+    "status": "NOT_EVALUATED"
+  },
+  "policy_status": "NOT_EVALUATED",
+  "recipe_digest": "647644a019ab8670b1948f3079652aca08e00d8814e781333ff34585c72d39b9",
+  "records": {
+    "candidate": {
+      "evidence_digest": "98ddc8121cc5a428c6f1fd1672d8669b7f9ed8a28e09464a9d40a6d7c7bcdced",
+      "evidence_gaps": [],
+      "observed": {
+        "claimed_model": "smollm2",
+        "claimed_runtime_version": "0.30.0",
+        "context": 1024,
+        "declared": {
+          "kv_cache_dtype": "auto"
+        },
+        "identity_authority": "collector_observed",
+        "identity_status": "partial"
+      },
+      "path": "candidate.run.json",
+      "record_digest": "3599b3cdf9e596248aeb572bafa6817e19ffd8a3fb659bd1d11bc9efebae30c8",
+      "run_id": "run-0001",
+      "status": "completed"
+    },
+    "reference": {
+      "evidence_digest": "bab5157e853cdf0841b2ef071fee1a94ba136a70d6b5ad3bd35fd33c584d2efc",
+      "evidence_gaps": [],
+      "observed": {
+        "claimed_model": "smollm2",
+        "claimed_runtime_version": "0.30.0",
+        "context": 512,
+        "declared": {
+          "kv_cache_dtype": "auto"
+        },
+        "identity_authority": "collector_observed",
+        "identity_status": "partial"
+      },
+      "path": "reference.run.json",
+      "record_digest": "ba8d5622f57343ba4dde9b6496f17f2528048ce796dbd6f27c5991daa7870474",
+      "run_id": "run-0000",
+      "status": "completed"
+    }
+  },
+  "schema": "metria.verification.v1",
+  "scope": "remote_endpoint_change.v1",
+  "study": "remote-endpoint-change",
+  "systems": {
+    "candidate": {
+      "available": false
+    },
+    "reference": {
+      "available": false
+    }
+  },
+  "verdict": "NOT_COMPARABLE"
+}
