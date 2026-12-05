@@ -5,6 +5,11 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Endpoint verification can declare a scheduler capacity change (#244):
+  `--candidate-declared max_num_seqs=N` makes concurrent sequences per engine
+  the intended change. Host collectors check it against the server's
+  `--max-num-seqs`, so a contradicted declaration gives
+  `INSUFFICIENT_EVIDENCE`.
 - Check a recipe's support status before launch (#250 step 2).
   `metria doctor --recipe RECIPE` resolves the verification profile that
   would accept the recipe and reports its support-matrix status:

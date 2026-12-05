@@ -36,6 +36,7 @@ DECLARED_KEYS = frozenset(
         "kv_cache_dtype",
         "tensor_parallel_size",
         "pipeline_parallel_size",
+        "max_num_seqs",
         "hardware",
     }
 )
