@@ -1,0 +1,1060 @@
+{
+  "approximation": "raw top-k prompt_logprobs from vLLM; union of visible tokens, log floor -30 for one-sided tokens, one omitted-mass bucket; KL(reference || candidate) in nats",
+  "by_k": {
+    "1": {
+      "max_kl": 0.0,
+      "mean_kl": 0.0,
+      "mean_kl_after_sampled_divergence": null
+    },
+    "10": {
+      "max_kl": 0.0,
+      "mean_kl": 0.0,
+      "mean_kl_after_sampled_divergence": null
+    },
+    "20": {
+      "max_kl": 0.0,
+      "mean_kl": 0.0,
+      "mean_kl_after_sampled_divergence": null
+    },
+    "5": {
+      "max_kl": 0.0,
+      "mean_kl": 0.0,
+      "mean_kl_after_sampled_divergence": null
+    }
+  },
+  "context": "rendered chat prompt + reference greedy continuation, identical on both",
+  "distributions": "raw logits (vLLM prompt_logprobs), not processed sampling",
+  "fixed_context_coverage": 1.0,
+  "k_values": [
+    1,
+    5,
+    10,
+    20
+  ],
+  "method": "metria.fixed_context_topk_kld",
+  "method_version": "0.1.0",
+  "per_prompt": [
+    {
+      "category": "classification",
+      "continuation_tokens": 2,
+      "id": "positive",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        }
+      ],
+      "prompt_tokens": 95,
+      "sampled_first_divergence": 2,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "classification",
+      "continuation_tokens": 2,
+      "id": "negative",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        }
+      ],
+      "prompt_tokens": 97,
+      "sampled_first_divergence": 2,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "classification",
+      "continuation_tokens": 2,
+      "id": "followup-positive",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        }
+      ],
+      "prompt_tokens": 112,
+      "sampled_first_divergence": 2,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "classification",
+      "continuation_tokens": 2,
+      "id": "followup-negative",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        }
+      ],
+      "prompt_tokens": 113,
+      "sampled_first_divergence": 2,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "extraction",
+      "continuation_tokens": 13,
+      "id": "order-id",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 2
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 3
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 4
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 5
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 6
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 7
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 8
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 9
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 10
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 11
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 12
+        }
+      ],
+      "prompt_tokens": 93,
+      "sampled_first_divergence": 13,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "extraction",
+      "continuation_tokens": 2,
+      "id": "day",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        }
+      ],
+      "prompt_tokens": 82,
+      "sampled_first_divergence": 2,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "extraction",
+      "continuation_tokens": 3,
+      "id": "followup-city",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 2
+        }
+      ],
+      "prompt_tokens": 113,
+      "sampled_first_divergence": 3,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "extraction",
+      "continuation_tokens": 10,
+      "id": "long-invoice",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 2
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 3
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 4
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 5
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 6
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 7
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 8
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 9
+        }
+      ],
+      "prompt_tokens": 458,
+      "sampled_first_divergence": 10,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "structured-output",
+      "continuation_tokens": 11,
+      "id": "status-json",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 2
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 3
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 4
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 5
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 6
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 7
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 8
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 9
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 10
+        }
+      ],
+      "prompt_tokens": 81,
+      "sampled_first_divergence": 11,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "structured-output",
+      "continuation_tokens": 16,
+      "id": "ticket-json",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 2
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 3
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 4
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 5
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 6
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 7
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 8
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 9
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 10
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 11
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 12
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 13
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 14
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 15
+        }
+      ],
+      "prompt_tokens": 91,
+      "sampled_first_divergence": 16,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "structured-output",
+      "continuation_tokens": 7,
+      "id": "followup-json",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 2
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 3
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 4
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 5
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 6
+        }
+      ],
+      "prompt_tokens": 110,
+      "sampled_first_divergence": 7,
+      "sampled_prefix_coverage": 1.0
+    },
+    {
+      "category": "structured-output",
+      "continuation_tokens": 10,
+      "id": "count-json",
+      "positions": [
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 0
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 1
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 2
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 3
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 4
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 5
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 6
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 7
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 8
+        },
+        {
+          "after_sampled_divergence": false,
+          "kl": {
+            "1": 0.0,
+            "10": 0.0,
+            "20": 0.0,
+            "5": 0.0
+          },
+          "same_top1": true,
+          "step": 9
+        }
+      ],
+      "prompt_tokens": 81,
+      "sampled_first_divergence": 10,
+      "sampled_prefix_coverage": 1.0
+    }
+  ],
+  "positions_after_sampled_divergence": 0,
+  "prompts": 12,
+  "prompts_with_sampled_divergence": 0,
+  "sampled_prefix_coverage": 1.0,
+  "sampled_prefix_positions": 80,
+  "schema": "metria.fixed_context_kld.v0",
+  "scored_positions": 80,
+  "servers": {
+    "candidate": {
+      "id": "smollm2",
+      "max_model_len": 2048,
+      "root": "<local path>"
+    },
+    "reference": {
+      "id": "smollm2",
+      "max_model_len": 2048,
+      "root": "<local path>"
+    }
+  },
+  "status": "staged",
+  "top1_agreement": 1.0,
+  "top_k_requested": 20
+}

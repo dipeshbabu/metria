@@ -5,6 +5,12 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Retain a native fixed-context top-k KL experiment (#248, staged). Scoring
+  both vLLM servers on the same prompt + reference continuation with raw
+  `prompt_logprobs` gives exactly zero for identical deployments. It scores
+  all 80 positions where sampled-prefix scoring covers 6 against a different
+  model. It detects bfloat16 changes that never alter a greedy token, and it
+  ranks the changes the same way at k = 1, 5, 10 and 20.
 - Retain a native diagnosis case study (#249). A two-factor endpoint change
   (FP8 KV cache and `max_num_seqs` 16 → 1) fails on latency with unresolved
   token drift. Running the one-factor recipes from `metria diagnose
