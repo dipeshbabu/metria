@@ -72,6 +72,28 @@ def _luhn(digits: str) -> bool:
     return total % 10 == 0
 
 
+_KEY_NAME = re.compile(r"[A-Za-z0-9_.-]{1,64}")
+_PLACEHOLDER = re.compile(r'"?\[REDACTED:[A-Z0-9_]+\]"?')
+
+
+def _key_patterns(key: str) -> tuple[re.Pattern[str], re.Pattern[str]]:
+    """Value patterns for one sensitive key: JSON members and ``key=value`` text."""
+
+    if not _KEY_NAME.fullmatch(key):
+        raise ValueError("redaction keys are 1-64 letters, digits, '_', '.' or '-'")
+    name = re.escape(key)
+    json_member = re.compile(
+        rf'(?i)(?P<key>"{name}"\s*:\s*)'
+        # Linear patterns with no length cap: a long value must be redacted,
+        # never skipped (prompts are already bounded in size).
+        r'(?P<value>"(?:[^"\\]|\\.)*"|-?\d[\d.eE+-]{0,63}|true|false|null)'
+    )
+    text_pair = re.compile(
+        rf"(?i)(?<![\w.-])(?P<key>{name}\s*[:=]\s*)(?P<value>[^\s,;\"'{{}}\[\]]+)"
+    )
+    return json_member, text_pair
+
+
 class Redactor:
     """Apply named rules and literal secrets; count replacements per rule."""
 
@@ -79,6 +101,7 @@ class Redactor:
         self,
         extra: Sequence[tuple[str, str]] = (),
         secrets: Iterable[str] = (),
+        keys: Sequence[str] = (),
     ) -> None:
         self.rules = [
             (name, re.compile(pattern)) for name, pattern in (*BUILTIN_RULES, *extra)
@@ -91,6 +114,29 @@ class Redactor:
             else None
         )
         self.counts: dict[str, int] = {}
+        self.keys = sorted({key.lower() for key in keys})
+        self._key_rules = [(key, *_key_patterns(key)) for key in self.keys]
+
+    def _redact_keys(self, text: str) -> str:
+        for key, json_member, text_pair in self._key_rules:
+            label = "key_" + re.sub(r"[^a-z0-9]", "_", key)
+            placeholder = f"[REDACTED:{label.upper()}]"
+
+            def substitute(
+                match: re.Match[str],
+                quoted: bool,
+                label: str = label,
+                placeholder: str = placeholder,
+            ) -> str:
+                if _PLACEHOLDER.fullmatch(match.group("value")):
+                    return match.group(0)
+                self.counts[label] = self.counts.get(label, 0) + 1
+                value = f'"{placeholder}"' if quoted else placeholder
+                return match.group("key") + value
+
+            text = json_member.sub(lambda m: substitute(m, True), text)
+            text = text_pair.sub(lambda m: substitute(m, False), text)
+        return text
 
     def _replace(self, name: str, pattern: re.Pattern[str], text: str) -> str:
         def substitute(match: re.Match[str]) -> str:
@@ -104,6 +150,7 @@ class Redactor:
         return pattern.sub(substitute, text)
 
     def redact(self, text: str) -> str:
+        text = self._redact_keys(text)
         if self._literal is not None:
             text, found = self._literal.subn("[REDACTED:SECRET]", text)
             if found:
@@ -118,6 +165,10 @@ class Redactor:
         cleaned = re.sub(r"\[REDACTED:[A-Z_]+\]", " ", text)
         found = self._literal is not None and self._literal.search(cleaned)
         hits = ["secret_file"] if found else []
+        for key, json_member, text_pair in self._key_rules:
+            matches = [*json_member.finditer(text), *text_pair.finditer(text)]
+            if any(not _PLACEHOLDER.fullmatch(m.group("value")) for m in matches):
+                hits.append("key_" + re.sub(r"[^a-z0-9]", "_", key))
         for name, pattern in self.rules:
             for match in pattern.finditer(cleaned):
                 if name == "card_number":
@@ -450,6 +501,7 @@ def import_traffic(
     secrets: Iterable[str] = (),
     checks: Sequence[Mapping[str, Any]] = (),
     stratification: Stratification | None = None,
+    redact_keys: Sequence[str] = (),
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """Return redacted workload rows and a provenance manifest.
 
@@ -461,7 +513,7 @@ def import_traffic(
     if not 1 <= sample <= 10_000:
         raise ValueError("sample must be from 1 to 10000 rows")
     plan = stratification or Stratification()
-    redactor = Redactor(extra_rules, secrets)
+    redactor = Redactor(extra_rules, secrets, redact_keys)
     counted = _Strata(plan, redactor)
     first, skipped = _scan(source, field, counted)
     if not counted.seen:
@@ -517,6 +569,7 @@ def import_traffic(
         },
         "rules": [name for name, _ in (*BUILTIN_RULES, *extra_rules)],
         "secret_file_entries": len(redactor.secrets),
+        "redacted_keys": redactor.keys,
         "redactions": dict(sorted(redactor.counts.items())),
         "prompt_sha256": [
             hashlib.sha256(row["prompt"].encode()).hexdigest() for row in rows
@@ -571,6 +624,13 @@ def add_traffic_parser(subparsers: Any) -> None:
     parser.add_argument("--field", help="dotted path to the prompt in each row")
     parser.add_argument(
         "--redact-pattern", action="append", default=[], metavar="NAME=REGEX"
+    )
+    parser.add_argument(
+        "--redact-key",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="replace the value of this key in JSON or key=value text (repeatable)",
     )
     parser.add_argument(
         "--secret-file",
@@ -671,6 +731,7 @@ def import_traffic_command(args: Any, stdout: TextIO) -> int:
         secrets=secrets,
         checks=[{"id": "answered", "kind": "nonempty"}] if args.nonempty_check else (),
         stratification=_stratification(args),
+        redact_keys=args.redact_key,
     )
     if args.dry_run:
         stdout.write(json.dumps(manifest, indent=2) + "\n")
