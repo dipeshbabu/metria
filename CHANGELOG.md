@@ -5,6 +5,17 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Add endpoint request reliability policies (#244 step 2, staged).
+  `--reliability-min-requests N` adds `metria.endpoint_reliability`, which
+  compares retried requests and failed attempts by class (transport or
+  timeout, 429, 5xx, other 4xx) from the HTTP attempts every request already
+  retains.
+  - New targets: `reliability.candidate_retry_rate`,
+    `reliability.candidate_failed_attempt_rate` and
+    `reliability.retry_rate_delta`.
+  - The rates are withheld below the minimum request count, so policies on
+    them fail closed.
+  - Recipes without the option are unchanged.
 - Accept trusted external evaluator scores (#247 step 3).
   `metria external-scores BUNDLE --scores --trusted` binds precomputed
   evaluator results (`metria.external_scores.v1`) to the exact outputs

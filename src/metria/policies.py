@@ -302,6 +302,28 @@ def _invariance_targets() -> dict[str, _Target]:
     }
 
 
+def _reliability_targets() -> dict[str, _Target]:
+    from .measurements import endpoint_reliability as rel
+
+    return {
+        "reliability." + name: _Target(
+            name="reliability." + name,
+            kind="number",
+            unit=definition.unit,
+            metric=definition,
+            aggregation="derived",
+            version=rel.VERSION,
+            analysis=rel.NAME,
+            analysis_version=rel.VERSION,
+            evidence_schema=rel.COMPARISON_SCHEMA,
+            domain_min=-1.0 if definition.unit == "fraction_delta" else 0.0,
+            domain_max=1.0,
+            qualification="staged",
+        )
+        for name, definition in rel.DEFINITIONS.items()
+    }
+
+
 def _arrival_targets() -> dict[str, _Target]:
     from .measurements import arrival_schedule as arrivals
 
@@ -357,6 +379,7 @@ _TARGETS = MappingProxyType(
         **_invariance_targets(),
         **_streaming_targets(),
         **_arrival_targets(),
+        **_reliability_targets(),
     }
 )
 

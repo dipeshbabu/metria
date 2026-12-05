@@ -18,6 +18,7 @@ from typing import Any
 from .measurements import TokenTrajectoryProtocol, TrajectoryDivergenceAnalysis
 from .measurements import arrival_schedule as arrival
 from .measurements import batch_invariance as invariance
+from .measurements import endpoint_reliability as reliability
 from .measurements import endpoint_requests as requests
 from .measurements import streaming_latency as streaming
 from .measurements.endpoint_sampling import expand_seeds, validate_scenario
@@ -101,7 +102,11 @@ class EndpointWorkloadProtocol(PrefixWorkloadProtocol):
 def _without_streaming(config: Mapping[str, Any]) -> dict[str, Any]:
     """The workload without the optional streaming and arrival passes."""
 
-    optional = (streaming.STREAMING_KEY, arrival.ARRIVAL_KEY)
+    optional = (
+        streaming.STREAMING_KEY,
+        arrival.ARRIVAL_KEY,
+        reliability.RELIABILITY_KEY,
+    )
     return {k: v for k, v in config.items() if k not in optional}
 
 
@@ -137,6 +142,9 @@ def trial_identity(config: Mapping[str, Any]) -> dict[str, Any]:
     arrival_settings = arrival.arrival_settings(config)
     if arrival_settings is not None:
         identity["arrival"] = arrival_settings
+    reliability_settings = reliability.reliability_settings(config)
+    if reliability_settings is not None:
+        identity["reliability"] = reliability_settings
     return identity
 
 
@@ -153,6 +161,8 @@ def analyses(config: Mapping[str, Any]) -> tuple[str, ...]:
         names += (streaming.NAME,)
     if arrival.arrival_settings(config) is not None:
         names += (arrival.NAME,)
+    if reliability.reliability_settings(config) is not None:
+        names += (reliability.NAME,)
     return names
 
 
@@ -243,6 +253,7 @@ def validate_endpoint_recipe(recipe: StudyRecipe) -> dict[str, Any]:
     invariance.concurrency_settings(config)
     streaming.streaming_settings(config)
     arrival.arrival_settings(config)
+    reliability.reliability_settings(config)
     if recipe.policy is None:
         raise ValueError("endpoint verification requires an explicit acceptance policy")
     if task_check_identity(config) is None:
@@ -261,7 +272,8 @@ def validate_endpoint_recipe(recipe: StudyRecipe) -> dict[str, Any]:
             "metria.trajectory_kld exactly when staged_distributions is true, "
             "metria.batch_invariance exactly when concurrency is declared, and "
             "metria.streaming_latency exactly when streaming is declared, and "
-            "metria.arrival_schedule exactly when an arrival schedule is declared"
+            "metria.arrival_schedule exactly when an arrival schedule is declared, "
+            "and metria.endpoint_reliability exactly when reliability is declared"
         )
     if comparison.waivers or comparison.vary != derived_vary(left, right):
         raise ValueError(
@@ -473,6 +485,11 @@ def build_route(recipe: StudyRecipe) -> VerificationRoute:
     arrival_settings = arrival.arrival_settings(config)
     if arrival_settings is not None:
         registered[arrival.NAME] = arrival.ArrivalScheduleAnalysis()
+    reliability_settings = reliability.reliability_settings(config)
+    if reliability_settings is not None:
+        registered[reliability.NAME] = reliability.EndpointReliabilityAnalysis(
+            reliability_settings
+        )
     return VerificationRoute(
         scope=ENDPOINT_SCOPE,
         adapters={RUNTIME_NAME: EndpointAdapter()},
