@@ -5,6 +5,11 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Retain a native diagnosis case study (#249). A two-factor endpoint change
+  (FP8 KV cache and `max_num_seqs` 16 → 1) fails on latency with unresolved
+  token drift. Running the one-factor recipes from `metria diagnose
+  --emit-follow-ups` attributes the drift to the FP8 KV cache and the latency
+  regression to the scheduler limit. The quality effect stays unresolved.
 - Retain native GPU evidence for endpoint load, streaming and representative
   tasks (#243, #244, #246, #247). On one L4 with vLLM 0.30.0 and a multi-turn,
   three-category chat workload, an A/A run stays within about 10% on every

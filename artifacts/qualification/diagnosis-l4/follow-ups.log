@@ -1,0 +1,4 @@
+generated a_a_baseline: a_a_baseline.json
+generated isolate_kv_cache_dtype: isolate_kv_cache_dtype.json
+generated isolate_max_num_seqs: isolate_max_num_seqs.json
+Review the recipes in ${OUT}/follow-ups; Metria never runs them.

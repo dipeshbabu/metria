@@ -86,3 +86,9 @@ environment, are listed as `manual` with the reason.
 
 The original bundle and its verdict are never changed, and Metria never runs,
 deploys or schedules follow-ups.
+
+The [retained L4 case study](../../artifacts/qualification/diagnosis-l4/README.md)
+runs these recipes for a two-factor change: an A/A baseline, the FP8 KV cache
+alone and `max_num_seqs` alone. Together they attribute the token drift to
+the cache dtype and the latency regression to the scheduler limit, while the
+quality effect stays unresolved.
