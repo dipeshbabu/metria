@@ -38,17 +38,17 @@ dependencies = []
 
 [project.optional-dependencies]
 mlx = [
-    "filelock>=4.2.1",
+    "filelock>=4.3.0",
     "mlx>=0.29.4; sys_platform == 'darwin'",
     "mlx-lm>=0.31; sys_platform == 'darwin'",
 ]
 sglang = [
-    "filelock>=4.2.1",
+    "filelock>=4.3.0",
     "requests>=2.33",
     "transformers>=5.3",
 ]
 full = [
-    "filelock>=4.2.1",
+    "filelock>=4.3.0",
     "mlx>=0.29.4; sys_platform == 'darwin'",
     "mlx-lm>=0.31; sys_platform == 'darwin'",
     "requests>=2.33",
@@ -59,7 +59,7 @@ research = [
     "scipy>=1.10",
 ]
 benchmarks = [
-    "filelock>=4.2.1",
+    "filelock>=4.3.0",
     "numpy>=1.23",
     "scipy>=1.10",
     "torch>=2.13",
@@ -111,8 +111,8 @@ environments = ["python_version >= '3.11'"]
 constraint-dependencies = [
     # GHSA-rrmf-rvhw-rf47 is fixed in PyTorch 2.13.0.
     "torch>=2.13",
-    # Filelock's local lock-path vulnerabilities are fixed in 4.2.1.
-    "filelock>=4.2.1",
+    # Filelock's lock-path and sentinel vulnerabilities are fixed in 4.3.0.
+    "filelock>=4.3.0",
     # GHSA-xmj3-9gf7-h52w is fixed in setuptools 84.1.0.
     "setuptools>=84.1.0",
 ]
