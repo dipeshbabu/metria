@@ -281,7 +281,11 @@ def _other_entries(vllm: dict[str, tuple[str, ...]]) -> tuple[Entry, ...]:
             ("any endpoint host",),
             ("SSE event timing", "native token counts"),
             "endpoint-verification.md",
-            notes="No native evidence retained yet.",
+            (_q("endpoint-load-l4"),),
+            notes=(
+                "Native A/A and load-change evidence on one L4 with vLLM 0.30.0; "
+                "client wall-clock timing includes the network."
+            ),
         ),
         Entry(
             "feature:host_collectors",

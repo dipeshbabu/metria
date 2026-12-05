@@ -5,6 +5,14 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Retain native GPU evidence for endpoint load, streaming and representative
+  tasks (#243, #244, #246, #247). On one L4 with vLLM 0.30.0 and a multi-turn,
+  three-category chat workload, an A/A run stays within about 10% on every
+  latency ratio. Limiting the candidate to one concurrent sequence leaves
+  every output and task outcome unchanged but raises arrival-schedule P95
+  latency 2.1×, so the latency policy fails while quality passes. A P99 policy
+  on 60 streamed requests gives `INSUFFICIENT_EVIDENCE`. Three
+  `vllm bench serve` runs and their `metria benchmark` comparison are kept.
 - Endpoint verification can declare a scheduler capacity change (#244):
   `--candidate-declared max_num_seqs=N` makes concurrent sequences per engine
   the intended change. Host collectors check it against the server's

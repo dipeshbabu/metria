@@ -1,0 +1,84 @@
+{
+  "controls_sha256": "af13700a8a66f94bcaab3da104bce00c7355882d990cff62543446197d63a599",
+  "interpretation": "Descriptive comparison using operator-supplied control digests. A single repeat does not quantify uncertainty or approve promotion.",
+  "metrics": {
+    "error_rate": {
+      "candidate": 0.0,
+      "difference_from_reference": 0.0,
+      "reference": 0.0,
+      "reference_range": [
+        0.0,
+        0.0
+      ],
+      "reference_repeat": 0.0,
+      "status": "within_reference_range"
+    },
+    "output_tokens_per_second": {
+      "candidate": 57.08908943576893,
+      "difference_from_reference": -192.95073363344028,
+      "reference": 250.0398230692092,
+      "reference_range": [
+        250.02642290770368,
+        250.0398230692092
+      ],
+      "reference_repeat": 250.02642290770368,
+      "status": "below_reference_range"
+    },
+    "p95_e2el_ms": {
+      "candidate": 9204.941566567868,
+      "difference_from_reference": 8577.769613545388,
+      "reference": 627.17195302248,
+      "reference_range": [
+        627.17195302248,
+        636.1966310068965
+      ],
+      "reference_repeat": 636.1966310068965,
+      "status": "above_reference_range"
+    },
+    "p95_ttft_ms": {
+      "candidate": 8667.267092736438,
+      "difference_from_reference": 8607.70530081354,
+      "reference": 59.56179192289709,
+      "reference_range": [
+        59.56179192289709,
+        60.03909516148269
+      ],
+      "reference_repeat": 60.03909516148269,
+      "status": "above_reference_range"
+    },
+    "requests_per_second": {
+      "candidate": 1.7840340448677792,
+      "difference_from_reference": -6.029710426045009,
+      "reference": 7.813744470912788,
+      "reference_range": [
+        7.81332571586574,
+        7.813744470912788
+      ],
+      "reference_repeat": 7.81332571586574,
+      "status": "below_reference_range"
+    }
+  },
+  "producer": "vllm.bench.serve/0.30.0",
+  "runs": {
+    "candidate": {
+      "completed": 200,
+      "deployment_sha256": "5904df70657599908fe67cdeb08bb7a11235744a6fc85f4776c72dfa0dfb209f",
+      "failed": 0,
+      "sha256": "89c5e62543d32cdd8df9f7637db7de5e07068ad9560e4027bed6e3fe4c517492"
+    },
+    "reference": {
+      "completed": 200,
+      "deployment_sha256": "9ee5563216725350d4909a740860ae7791287ac982319c49bdf8d9776796b3a8",
+      "failed": 0,
+      "sha256": "7c7c3b2b4e7efb2889b43eac0b40cc96b1136657719453a7c0fa792a05aeafff"
+    },
+    "reference_repeat": {
+      "completed": 200,
+      "deployment_sha256": "9ee5563216725350d4909a740860ae7791287ac982319c49bdf8d9776796b3a8",
+      "failed": 0,
+      "sha256": "ae8cdf16157a10248dedc179fc448d08703d5a4bfc801113601036b41addfd30"
+    }
+  },
+  "schema": "metria.benchmark_comparison.v1",
+  "workload_sha256": "f126b7328047a311e31d59866603c8c03057c0cdd7a46f1782de187ac636fc2d"
+}

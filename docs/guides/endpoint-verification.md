@@ -258,6 +258,13 @@ needs 10 samples and P95 needs 20) and the candidate's error rate. Like
 streaming, these are client wall-clock times that include the network, so
 they are **staged** measurements, not native worker timing.
 
+The [retained L4 run](../../artifacts/qualification/endpoint-load-l4/README.md)
+shows these measurements on real `vllm serve` processes. An A/A comparison
+stays within about 10% on every ratio. A candidate limited to one concurrent
+sequence keeps every output and task outcome but has 2.1× the P95 latency
+under a Poisson schedule. A P99 policy on 60 streamed requests gives
+`INSUFFICIENT_EVIDENCE`.
+
 ## Request reliability (staged)
 
 Every endpoint request keeps its HTTP attempts. Preparing with
