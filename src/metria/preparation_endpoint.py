@@ -88,6 +88,7 @@ def _workload(
     concurrency: tuple[int, int] | None,
     streaming: Mapping[str, Any] | None,
     arrival: Mapping[str, Any] | None = None,
+    reliability: Mapping[str, Any] | None = None,
 ) -> dict[str, Any]:
     config: dict[str, Any] = {
         "prompts": tuple(prompts),
@@ -105,6 +106,8 @@ def _workload(
         config["streaming"] = dict(streaming)
     if arrival is not None:
         config["arrival"] = dict(arrival)
+    if reliability is not None:
+        config["reliability"] = dict(reliability)
     return config
 
 
@@ -137,6 +140,7 @@ def prepare_endpoint_recipe(
     collector: Mapping[str, Any] | None = None,
     streaming: Mapping[str, Any] | None = None,
     arrival: Mapping[str, Any] | None = None,
+    reliability: Mapping[str, Any] | None = None,
 ) -> StudyRecipe:
     from .verification_endpoint import (
         analyses,
@@ -153,13 +157,13 @@ def prepare_endpoint_recipe(
         None if concurrency is None else (concurrency, concurrency_rounds),
         streaming,
         arrival,
+        reliability,
     )
     model = {
         "id": model_id,
         "tokenizer_path": str(Path(tokenizer_dir).expanduser().resolve()),
         "tokenizer_files": hash_tokenizer(tokenizer_dir),
     }
-
     scenario = _scenario(
         max_tokens, seed, temperature, seeds, top_p, stop, chat_template
     )
@@ -303,6 +307,11 @@ def add_endpoint_parser(subparsers: Any) -> None:
     load.add_argument(
         "--arrival-tolerance", type=float, default=0.05, help="allowed lateness (s)"
     )
+    parser.add_argument(
+        "--reliability-min-requests",
+        type=int,
+        help="compare retry and failed-attempt rates (staged); minimum requests per run",
+    )
 
 
 def _arrival_options(args: Any) -> dict[str, Any] | None:
@@ -406,6 +415,9 @@ def prepare_endpoint_command(args: Any, stdout: TextIO) -> int:
         collector=_collector_options(args),
         streaming=_streaming_options(args),
         arrival=_arrival_options(args),
+        reliability=None
+        if args.reliability_min_requests is None
+        else {"min_requests": args.reliability_min_requests},
     )
     _write_atomic(args.output, study_recipe_to_json(recipe) + "\n")
     stdout.write(f"Prepared {args.output}\nRecipe: {study_recipe_digest(recipe)}\n")

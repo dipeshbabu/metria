@@ -256,6 +256,32 @@ needs 10 samples and P95 needs 20) and the candidate's error rate. Like
 streaming, these are client wall-clock times that include the network, so
 they are **staged** measurements, not native worker timing.
 
+## Request reliability (staged)
+
+Every endpoint request keeps its HTTP attempts. Preparing with
+`--reliability-min-requests N` adds the `metria.endpoint_reliability`
+analysis, which compares the two runs on:
+
+- **retried requests:** requests that needed more than one attempt;
+- **failed attempts:** grouped as transport or timeout (status 0), rate
+  limited (429), server error (5xx) and other client errors (4xx).
+
+The counts cover sequential, concurrent, scheduled and streamed requests.
+
+Rates are withheld when either run has fewer than `N` requests, so policies
+on them fail closed. The targets are:
+
+| Target | Meaning |
+|---|---|
+| `reliability.candidate_retry_rate` | Share of the candidate's requests that were retried |
+| `reliability.candidate_failed_attempt_rate` | Share of the candidate's attempts that failed |
+| `reliability.retry_rate_delta` | The candidate's retry rate minus the reference's |
+
+A request that never succeeds already fails the run (`EXECUTION_FAILED`).
+These targets measure the retries that eventually succeeded. Out-of-memory
+and scheduler failures are visible only as the HTTP status the server
+returned.
+
 ## Decision
 
 Trajectory agreement, task-check pass rates and reference repeatability (with
