@@ -1,0 +1,87 @@
+{
+  "bundle_files_sha256": {
+    "candidate.run.json": "fb61e8b0e858f220ba2bce33a16955e517d7c89ecda1c5f8bce6528fc9057440",
+    "reference.run.json": "a6c83e59bbc1fedd830b3cdfd337a7343d7018c409b2cfbc2a3720d2be06a723",
+    "report.md": "94599beedd2c530f6f13905e605a9648a6ce1c193cabbe03a98249632b763273",
+    "verification.json": "afdf5961c60fb14d2200a68af14b2450f3bac6e2ae89c6bfb3c358bc213af1bc"
+  },
+  "findings": [
+    {
+      "competing_explanations": [
+        "the declared change alters numerics (precision, kernels, batching)",
+        "run-to-run nondeterminism on the same deployment (measure with an A/A run)",
+        "an undeclared difference between deployments"
+      ],
+      "evidence": [
+        "analyses[kv_fidelity.trajectory_match].diagnostics.divergence"
+      ],
+      "id": "trajectory_divergence",
+      "status": "unresolved",
+      "summary": "2 of 24 prompts diverged; earliest at token 0, median 0.0; by category: classification 2/8"
+    },
+    {
+      "competing_explanations": [
+        "insufficient prompts for precision"
+      ],
+      "evidence": [
+        "analyses[metria.verification_impact].diagnostics.quality.paired"
+      ],
+      "id": "paired_quality",
+      "status": "unresolved",
+      "summary": "paired pass-rate change +0 over 12 prompts [+0, +0]; inconclusive: the 95% interval includes zero"
+    },
+    {
+      "competing_explanations": [
+        "top-k truncation of the distributions",
+        "run-to-run nondeterminism on the same deployment (measure with an A/A run)"
+      ],
+      "evidence": [
+        "analyses[metria.trajectory_kld].metrics.trajectory_kld_mean"
+      ],
+      "id": "distribution_drift",
+      "status": "unresolved",
+      "summary": "mean top-k KL divergence 0.00858 nats (staged approximation)"
+    }
+  ],
+  "fixture_only": false,
+  "follow_ups": [
+    {
+      "addresses": [
+        "trajectory_divergence",
+        "distribution_drift",
+        "paired_quality"
+      ],
+      "estimated_requests": 48,
+      "id": "a_a_baseline",
+      "one_factor_change": "none: verify the reference deployment against itself",
+      "purpose": "measure run-to-run noise so drift can be separated from the change",
+      "run_by": "you, after review; Metria never runs follow-ups"
+    },
+    {
+      "addresses": [
+        "trajectory_divergence",
+        "paired_quality"
+      ],
+      "estimated_requests": 48,
+      "id": "isolate_kv_cache_dtype",
+      "one_factor_change": "deploy a candidate that differs from the reference only in kv_cache_dtype",
+      "purpose": "attribute the effect to kv_cache_dtype alone",
+      "run_by": "you, after review; Metria never runs follow-ups"
+    },
+    {
+      "addresses": [
+        "trajectory_divergence",
+        "paired_quality"
+      ],
+      "estimated_requests": 48,
+      "id": "isolate_max_num_seqs",
+      "one_factor_change": "deploy a candidate that differs from the reference only in max_num_seqs",
+      "purpose": "attribute the effect to max_num_seqs alone",
+      "run_by": "you, after review; Metria never runs follow-ups"
+    }
+  ],
+  "limitations": "Findings describe this bundle only. Competing explanations are not ruled out until a follow-up experiment separates them; no root cause is asserted and nothing is run.",
+  "schema": "metria.diagnosis.v1",
+  "scope": "remote_endpoint_change.v1",
+  "verdict": "FAIL"
+}

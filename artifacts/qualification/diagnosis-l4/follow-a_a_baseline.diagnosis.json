@@ -1,0 +1,38 @@
+{
+  "bundle_files_sha256": {
+    "candidate.run.json": "e5935337355b9de8b1b594b76acead545c107fce4ca7936205fcdc808e887f29",
+    "reference.run.json": "de3390f63d95272ae3c4333c9a3c88154c29c0e892f975d7ada08d47b4699163",
+    "report.md": "b83e758c65215532a78e9a98ed94f0b9f938d34799e082b3ec61889bb78483d1",
+    "verification.json": "c35caadf608dc9c424415409dcdb52e0d8a8e4afeb070ffa32a2c1405bac86a3"
+  },
+  "findings": [
+    {
+      "competing_explanations": [
+        "insufficient prompts for precision"
+      ],
+      "evidence": [
+        "analyses[metria.verification_impact].diagnostics.quality.paired"
+      ],
+      "id": "paired_quality",
+      "status": "unresolved",
+      "summary": "paired pass-rate change +0 over 12 prompts [+0, +0]; inconclusive: the 95% interval includes zero"
+    }
+  ],
+  "fixture_only": false,
+  "follow_ups": [
+    {
+      "addresses": [
+        "paired_quality"
+      ],
+      "estimated_requests": 48,
+      "id": "a_a_baseline",
+      "one_factor_change": "none: verify the reference deployment against itself",
+      "purpose": "measure run-to-run noise so drift can be separated from the change",
+      "run_by": "you, after review; Metria never runs follow-ups"
+    }
+  ],
+  "limitations": "Findings describe this bundle only. Competing explanations are not ruled out until a follow-up experiment separates them; no root cause is asserted and nothing is run.",
+  "schema": "metria.diagnosis.v1",
+  "scope": "remote_endpoint_change.v1",
+  "verdict": "PASS"
+}

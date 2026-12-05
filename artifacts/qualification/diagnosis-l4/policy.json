@@ -1,0 +1,45 @@
+{
+  "schema": "metria.verification_policy.v1",
+  "criteria": [
+    {
+      "target": "quality.min_category_prompts",
+      "version": "1",
+      "min": 4
+    },
+    {
+      "target": "quality.worst_category_delta",
+      "version": "1",
+      "min": -0.25
+    },
+    {
+      "target": "streaming.candidate_error_rate",
+      "version": "1",
+      "max": 0.0
+    },
+    {
+      "target": "arrival.candidate_error_rate",
+      "version": "1",
+      "max": 0.0
+    },
+    {
+      "target": "reliability.candidate_failed_attempt_rate",
+      "version": "1",
+      "max": 0.0
+    },
+    {
+      "target": "streaming.ttft_p95_ratio",
+      "version": "1",
+      "max": 1.5
+    },
+    {
+      "target": "arrival.e2e_p95_ratio",
+      "version": "1",
+      "max": 1.5
+    },
+    {
+      "target": "behavior.trajectory_kld_mean",
+      "version": "0.1.0",
+      "max": 0.05
+    }
+  ]
+}

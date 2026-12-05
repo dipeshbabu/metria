@@ -1,0 +1,3 @@
+Prepared ${OUT}/combined.study.json
+Recipe: 954459368210a161c94d7035a57a0cc3825d3c92df067f547e47aeeb44fad1b5
+Set METRIA_REFERENCE_URL and METRIA_CANDIDATE_URL (and any key variables), then run: metria verify ${OUT}/combined.study.json --output verification

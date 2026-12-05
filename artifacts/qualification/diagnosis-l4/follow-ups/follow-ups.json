@@ -1,0 +1,95 @@
+{
+  "follow_ups": [
+    {
+      "addresses": [
+        "trajectory_divergence",
+        "distribution_drift",
+        "paired_quality"
+      ],
+      "changed_paths": [
+        "study.comparison.vary.0",
+        "study.comparison.vary.1",
+        "study.comparison.vary.2",
+        "study.comparison.vary.3",
+        "study.comparison.vary.4",
+        "study.comparison.vary.5",
+        "study.comparison.vary.6",
+        "study.comparison.vary.7",
+        "study.comparison.vary.8",
+        "study.comparison.vary.9",
+        "study.runs.1.runtime.declared.kv_cache_dtype",
+        "study.runs.1.runtime.declared.max_num_seqs"
+      ],
+      "estimated_requests": 48,
+      "id": "a_a_baseline",
+      "one_factor_change": "none: verify the reference deployment against itself",
+      "purpose": "measure run-to-run noise so drift can be separated from the change",
+      "recipe_digest": "98d474ea5f7fef2ec19b7a02c932853403e98542d22ac49762991efe2df24d67",
+      "recipe_file": "a_a_baseline.json",
+      "status": "generated"
+    },
+    {
+      "addresses": [
+        "trajectory_divergence",
+        "paired_quality"
+      ],
+      "changed_paths": [
+        "study.comparison.vary.1",
+        "study.comparison.vary.2",
+        "study.comparison.vary.3",
+        "study.comparison.vary.4",
+        "study.comparison.vary.5",
+        "study.comparison.vary.6",
+        "study.comparison.vary.7",
+        "study.comparison.vary.8",
+        "study.comparison.vary.9",
+        "study.runs.1.runtime.declared.max_num_seqs"
+      ],
+      "estimated_requests": 48,
+      "id": "isolate_kv_cache_dtype",
+      "one_factor_change": "deploy a candidate that differs from the reference only in kv_cache_dtype",
+      "purpose": "attribute the effect to kv_cache_dtype alone",
+      "recipe_digest": "ef8c79934b7f8594dcb7af8b48719ad34678935dd46efbe4c9a460b9a29bafac",
+      "recipe_file": "isolate_kv_cache_dtype.json",
+      "status": "generated"
+    },
+    {
+      "addresses": [
+        "trajectory_divergence",
+        "paired_quality"
+      ],
+      "changed_paths": [
+        "study.comparison.vary.0",
+        "study.comparison.vary.1",
+        "study.comparison.vary.2",
+        "study.comparison.vary.3",
+        "study.comparison.vary.4",
+        "study.comparison.vary.5",
+        "study.comparison.vary.6",
+        "study.comparison.vary.7",
+        "study.comparison.vary.8",
+        "study.comparison.vary.9",
+        "study.runs.1.runtime.declared.kv_cache_dtype"
+      ],
+      "estimated_requests": 48,
+      "id": "isolate_max_num_seqs",
+      "one_factor_change": "deploy a candidate that differs from the reference only in max_num_seqs",
+      "purpose": "attribute the effect to max_num_seqs alone",
+      "recipe_digest": "7b1378a8d990c523719075f28af96eb936a269de1088f1a389578c5c78a54999",
+      "recipe_file": "isolate_max_num_seqs.json",
+      "status": "generated"
+    }
+  ],
+  "run_by": "you, after review; Metria never runs, deploys or schedules follow-ups",
+  "schema": "metria.follow_up_recipes.v1",
+  "source_bundle_files_sha256": {
+    "candidate.run.json": "fb61e8b0e858f220ba2bce33a16955e517d7c89ecda1c5f8bce6528fc9057440",
+    "reference.run.json": "a6c83e59bbc1fedd830b3cdfd337a7343d7018c409b2cfbc2a3720d2be06a723",
+    "report.md": "94599beedd2c530f6f13905e605a9648a6ce1c193cabbe03a98249632b763273",
+    "verification.json": "afdf5961c60fb14d2200a68af14b2450f3bac6e2ae89c6bfb3c358bc213af1bc"
+  },
+  "source_recipe_digest": "954459368210a161c94d7035a57a0cc3825d3c92df067f547e47aeeb44fad1b5",
+  "source_verdict": "FAIL",
+  "total_estimated_requests": 144,
+  "version": "1"
+}
