@@ -5,6 +5,15 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Check a recipe's support status before launch (#250 step 2).
+  `metria doctor --recipe RECIPE` resolves the verification profile that
+  would accept the recipe and reports its support-matrix status:
+  - qualified is ok, with a warning once its review date has passed;
+  - staged is a warning;
+  - candidate engines (SGLang, TensorRT-LLM, MLX) and recipes no profile
+    accepts fail.
+
+  Nothing is launched, and `--json` makes the result readable by CI.
 - Redact structured fields in traffic import (#245 step 2).
   `metria recipe import-traffic --redact-key NAME` (repeatable) replaces the
   value of a sensitive key wherever it appears in a prompt, keeping the key:

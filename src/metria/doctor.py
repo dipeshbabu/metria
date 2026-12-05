@@ -264,6 +264,78 @@ def check_policy(path: Path) -> list[Check]:
     return [Check("policy", "ok", f"{path.name} is a valid policy")]
 
 
+def check_recipe(path: Path, today: Any = None) -> list[Check]:
+    """Support status of the recipe's verification profile, before any launch."""
+
+    from datetime import date
+
+    from .recipes import load_study_recipe
+    from .support_matrix import entries
+    from .verification import _verification_route
+
+    try:
+        recipe = load_study_recipe(path)
+    except (OSError, ValueError, TypeError) as exc:
+        return [Check("recipe", "fail", str(exc)[:300], "fix the recipe file")]
+    known = {entry.key: entry for entry in entries()}
+    for run in recipe.study.runs:
+        name = str(run.runtime.get("name", ""))
+        engine = known.get(f"engine:{name}")
+        if engine is not None and engine.status == "candidate":
+            return [
+                Check(
+                    "support",
+                    "fail",
+                    f"{engine.title} is not supported: {engine.notes}",
+                    "see metria support for qualified profiles",
+                )
+            ]
+    try:
+        route = _verification_route(recipe)
+    except (ValueError, KeyError, TypeError) as exc:
+        return [
+            Check(
+                "support",
+                "fail",
+                f"no qualified verification profile accepts this recipe: {str(exc)[:200]}",
+                "prepare the recipe with a metria recipe prepare-* command",
+            )
+        ]
+    entry = known.get(route.scope)
+    if entry is None:
+        return [
+            Check(
+                "support", "warn", f"profile {route.scope} is not in the support matrix"
+            )
+        ]
+    review = entry.as_mapping(today or date.today())
+    if entry.status == "qualified":
+        if review.get("review_due"):
+            return [
+                Check(
+                    "support",
+                    "warn",
+                    f"{entry.title} is qualified, but its review was due by {entry.review_by}",
+                    "requalify with current versions before relying on it",
+                )
+            ]
+        return [
+            Check(
+                "support",
+                "ok",
+                f"{entry.title}: qualified (review by {entry.review_by})",
+            )
+        ]
+    return [
+        Check(
+            "support",
+            "warn",
+            f"{entry.title}: {entry.status}; implemented and tested, without full native evidence",
+            "treat results as staged; see metria support",
+        )
+    ]
+
+
 def run_doctor(args: Any) -> list[Check]:
     checks = check_python() + check_packages()
     if not args.no_gpus:
@@ -273,6 +345,8 @@ def run_doctor(args: Any) -> list[Check]:
     checks += check_endpoint_env(args.endpoint_env)
     if args.policy is not None:
         checks += check_policy(args.policy)
+    if getattr(args, "recipe", None) is not None:
+        checks += check_recipe(args.recipe)
     return checks
 
 
@@ -435,6 +509,11 @@ def add_onboarding_parsers(subparsers: Any) -> None:
         help="endpoint URL variable name (repeatable)",
     )
     doctor.add_argument("--policy", type=Path, help="policy JSON to validate")
+    doctor.add_argument(
+        "--recipe",
+        type=Path,
+        help="recipe whose profile support to check before launch",
+    )
     doctor.add_argument("--no-gpus", action="store_true", help="skip nvidia-smi")
     doctor.add_argument("--json", dest="json_output", action="store_true")
     init = subparsers.add_parser("init", help="write reviewable starter files")
