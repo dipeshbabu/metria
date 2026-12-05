@@ -5,6 +5,11 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Endpoint verification can declare a scheduler capacity change (#244):
+  `--candidate-declared max_num_seqs=N` makes concurrent sequences per engine
+  the intended change. Host collectors check it against the server's
+  `--max-num-seqs`, so a contradicted declaration gives
+  `INSUFFICIENT_EVIDENCE`.
 - Require filelock 4.3.0 or newer for native backend extras; it fixes
   lock-path and sentinel advisories published on 2026-12-05 against 4.2.x.
 - Retain native GPU evidence for signed host evidence collectors (#238):

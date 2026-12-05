@@ -79,8 +79,8 @@ adapter enforces consistency:
 `runtime.declared` is the operator's statement of what is deployed. It accepts
 only `engine`, `engine_version`, `model_root`, `model_revision`,
 `max_model_len`, `dtype`, `kv_cache_dtype`, `tensor_parallel_size`,
-`pipeline_parallel_size` and `hardware`, as strings or integers. Facts the
-server cannot report (hardware, cache dtype) are retained as declared only.
+`pipeline_parallel_size`, `max_num_seqs` and `hardware`, as strings or integers. Facts the
+server cannot report (hardware, cache dtype, scheduler capacity) are retained as declared only.
 
 A `root` that is a filesystem path is retained only as `root_sha256`, so a
 server's private paths never enter evidence. `metria.runtimes.endpoint_identity.identity_gaps()`
