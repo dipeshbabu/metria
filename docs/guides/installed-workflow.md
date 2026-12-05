@@ -46,6 +46,19 @@ checked for presence and URL shape only: doctor never prints their values,
 contacts a server, launches an engine or downloads anything. Add `--json` for a
 `metria.doctor.v1` report, or `--no-gpus` to skip `nvidia-smi`.
 
+Add `--recipe change.json` to check, before anything launches, which
+verification profile would accept the recipe. Doctor reports that profile's
+status in the [support matrix](../reference/support-matrix.md):
+
+| Status | Result |
+|---|---|
+| Qualified | **ok**, or a **warning** once its review date has passed |
+| Staged | **warning**: results carry staged authority |
+| Candidate engine (SGLang, TensorRT-LLM, MLX) | **fail** |
+| No profile accepts the recipe | **fail** |
+
+CI can read the same result from `--json`.
+
 `metria init` writes starter files into a new directory and never overwrites:
 
 ```bash
