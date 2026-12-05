@@ -111,7 +111,21 @@ terms (customer names, project code names) with `--secret-file`, one per line.
 Custom regexes are limited to 512 characters. Nested quantifiers such as
 `(a+)+`, which can backtrack catastrophically, are rejected.
 
-After redacting each prompt, the import runs every rule and every literal
+Structured fields need a different kind of rule: the sensitive part is a
+**value** next to a known key. Use `--redact-key NAME` (repeatable), for
+example `--redact-key password --redact-key api_key`.
+
+It replaces the value of that key wherever it appears in the prompt, and
+keeps the key so the structure stays readable:
+
+- as a JSON member (`"password": "..."`, numbers, `true`, `false`, `null`);
+- as `key=value` or `key: value` text.
+
+Keys match case-insensitively, as whole names only, so `password` does not
+match `mypassword`. Values are redacted at any length. The manifest lists the
+keys in `redacted_keys` and counts replacements as `key_<name>`.
+
+After redacting each prompt, the import runs every rule, key and literal
 again. If anything still matches, it stops and **writes nothing**.
 
 ## Your responsibilities

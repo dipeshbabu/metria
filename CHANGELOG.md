@@ -5,6 +5,16 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Redact structured fields in traffic import (#245 step 2).
+  `metria recipe import-traffic --redact-key NAME` (repeatable) replaces the
+  value of a sensitive key wherever it appears in a prompt, keeping the key:
+  JSON members (strings with escapes, numbers, booleans, null) and
+  `key=value` or `key: value` text.
+  - Keys match case-insensitively, as whole names only, and values are
+    redacted at any length.
+  - Residual checks cover the keys, so anything left stops the import.
+  - The manifest records `redacted_keys` and per-key counts.
+  - Imports without the option are unchanged.
 - Add endpoint request reliability policies (#244 step 2, staged).
   `--reliability-min-requests N` adds `metria.endpoint_reliability`, which
   compares retried requests and failed attempts by class (transport or
