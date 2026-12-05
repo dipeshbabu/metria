@@ -1,0 +1,5 @@
+k=1: mean KL 0.000697412 nats, max 0.0469768, after sampled divergence None
+k=5: mean KL 0.00229183 nats, max 0.0739101, after sampled divergence None
+k=10: mean KL 0.0172818 nats, max 0.481222, after sampled divergence None
+k=20: mean KL 0.00141612 nats, max 0.0480659, after sampled divergence None
+scored 80 positions; sampled-prefix coverage 1.000; top-1 agreement 1.000

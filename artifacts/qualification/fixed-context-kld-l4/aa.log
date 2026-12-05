@@ -1,0 +1,5 @@
+k=1: mean KL 0 nats, max 0, after sampled divergence None
+k=5: mean KL 0 nats, max 0, after sampled divergence None
+k=10: mean KL 0 nats, max 0, after sampled divergence None
+k=20: mean KL 0 nats, max 0, after sampled divergence None
+scored 80 positions; sampled-prefix coverage 1.000; top-1 agreement 1.000
