@@ -1,0 +1,1 @@
+dataset=random input=128 output=32 prompts=200 seed=11 rate=8 max_concurrency=16 ignore_eos=1
