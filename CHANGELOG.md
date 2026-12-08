@@ -5,6 +5,13 @@ canonical implementation. TurboQuant Reference retains its source-only history.
 
 ## Unreleased
 
+- Endpoint verification can score fixed contexts (#248, staged).
+  `metria recipe add-fixed-context RECIPE --from BUNDLE` freezes the reference
+  run's outputs from a verified bundle into a new recipe. Both deployments are
+  then scored with vLLM `prompt_logprobs` on identical token contexts,
+  including positions after their sampled outputs diverge. The new
+  `fixed_context.mean_kl`, `max_kl` and `top1_agreement` targets fail closed
+  on missing positions, different conditioning tokens or method versions.
 - Retain a native fixed-context top-k KL experiment (#248, staged). Scoring
   both vLLM servers on the same prompt + reference continuation with raw
   `prompt_logprobs` gives exactly zero for identical deployments. It scores

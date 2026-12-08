@@ -38,6 +38,8 @@ class Server:
         self.version = "0.30.0"
         self.root = "org/model"
         self.token_offset = 0
+        # Scales prompt_logprobs so a candidate's fixed-context distributions differ.
+        self.logprob_shift = 0.0
         self.tokenize_status = 200
         self.tokenize_offset = 0
         self.completions = 0
@@ -156,8 +158,35 @@ class Server:
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
         self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
 
+    def prompt_logprobs(self, prompt: list[int], width: int) -> list:
+        rows: list = [None]
+        for token in prompt[1:]:
+            row = {
+                str(200 + rank): {
+                    "logprob": -0.1 * (rank + 1) * (1 + self.logprob_shift)
+                }
+                for rank in range(width)
+            }
+            if self.mode != "pl_missing_token":
+                row.setdefault(str(token), {"logprob": -6.0})
+            rows.append(row)
+        return rows[:-1] if self.mode == "pl_short" else rows
+
     def completion(self, body: dict, *, batched: bool = False) -> dict:
         prompt = body["prompt"]
+        if body.get("prompt_logprobs"):
+            return {
+                "choices": [
+                    {
+                        "text": "x",
+                        "finish_reason": "length",
+                        "token_ids": [7],
+                        "prompt_logprobs": self.prompt_logprobs(
+                            prompt, body["prompt_logprobs"]
+                        ),
+                    }
+                ]
+            }
         shift = self.token_offset + (1 if batched and self.batch_variant else 0)
         generated = [prompt[-1] + 1 + shift, prompt[-1] + 2 + shift, 7]
         choice: dict = {
