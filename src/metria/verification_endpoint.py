@@ -20,6 +20,7 @@ from .measurements import arrival_schedule as arrival
 from .measurements import batch_invariance as invariance
 from .measurements import endpoint_reliability as reliability
 from .measurements import endpoint_requests as requests
+from .measurements import fixed_context_kld as fixed
 from .measurements import streaming_latency as streaming
 from .measurements.endpoint_sampling import expand_seeds, validate_scenario
 from .measurements.prefix_distributions import DISTRIBUTIONS_KEY, staged_distributions
@@ -76,10 +77,19 @@ class EndpointWorkloadProtocol(PrefixWorkloadProtocol):
         settings = invariance.concurrency_settings(config)
         stream_settings = streaming.streaming_settings(config)
         arrival_settings = arrival.arrival_settings(config)
+        fixed_settings = fixed.fixed_context_settings(config)
         result = super().execute(session, scenario, _core(config))
-        if settings is None and stream_settings is None and arrival_settings is None:
+        if (
+            settings is None
+            and stream_settings is None
+            and arrival_settings is None
+            and fixed_settings is None
+        ):
             return result
         evidence = dict(result.evidence)
+        if fixed_settings is not None:
+            rows = _prompt_rows(trajectory_config(_core(config)))
+            evidence[fixed.EVIDENCE_KEY] = fixed.measure(session, rows, fixed_settings)
         if stream_settings is not None:
             rows = _prompt_rows(trajectory_config(_core(config)))
             evidence[streaming.EVIDENCE_KEY] = streaming.measure(
@@ -106,6 +116,7 @@ def _without_streaming(config: Mapping[str, Any]) -> dict[str, Any]:
         streaming.STREAMING_KEY,
         arrival.ARRIVAL_KEY,
         reliability.RELIABILITY_KEY,
+        fixed.FIXED_CONTEXT_KEY,
     )
     return {k: v for k, v in config.items() if k not in optional}
 
@@ -145,6 +156,13 @@ def trial_identity(config: Mapping[str, Any]) -> dict[str, Any]:
     reliability_settings = reliability.reliability_settings(config)
     if reliability_settings is not None:
         identity["reliability"] = reliability_settings
+    fixed_settings = fixed.fixed_context_settings(config)
+    if fixed_settings is not None:
+        identity["fixed_context"] = {
+            "top_k": fixed_settings["top_k"],
+            "k_values": tuple(fixed_settings["k_values"]),
+            "contexts_sha256": fixed.contexts_digest(fixed_settings),
+        }
     return identity
 
 
@@ -163,6 +181,8 @@ def analyses(config: Mapping[str, Any]) -> tuple[str, ...]:
         names += (arrival.NAME,)
     if reliability.reliability_settings(config) is not None:
         names += (reliability.NAME,)
+    if fixed.fixed_context_settings(config) is not None:
+        names += (fixed.NAME,)
     return names
 
 
@@ -254,6 +274,7 @@ def validate_endpoint_recipe(recipe: StudyRecipe) -> dict[str, Any]:
     streaming.streaming_settings(config)
     arrival.arrival_settings(config)
     reliability.reliability_settings(config)
+    _check_fixed_contexts(config, recipe.study.runs[0].scenario)
     if recipe.policy is None:
         raise ValueError("endpoint verification requires an explicit acceptance policy")
     if task_check_identity(config) is None:
@@ -273,7 +294,8 @@ def validate_endpoint_recipe(recipe: StudyRecipe) -> dict[str, Any]:
             "metria.batch_invariance exactly when concurrency is declared, and "
             "metria.streaming_latency exactly when streaming is declared, and "
             "metria.arrival_schedule exactly when an arrival schedule is declared, "
-            "and metria.endpoint_reliability exactly when reliability is declared"
+            "metria.endpoint_reliability exactly when reliability is declared, "
+            "and metria.fixed_context_kld exactly when fixed contexts are declared"
         )
     if comparison.waivers or comparison.vary != derived_vary(left, right):
         raise ValueError(
@@ -284,6 +306,28 @@ def validate_endpoint_recipe(recipe: StudyRecipe) -> dict[str, Any]:
         "reference": validate_declared(left.runtime.get("declared")),
         "candidate": validate_declared(right.runtime.get("declared")),
     }
+
+
+def _check_fixed_contexts(
+    config: Mapping[str, Any], scenario: Mapping[str, Any]
+) -> None:
+    from .measurements.trajectory import _prompt_rows
+
+    settings = fixed.fixed_context_settings(config)
+    if settings is None:
+        return
+    ids = {
+        row["id"]
+        for row in _prompt_rows(
+            trajectory_config(_core(expand_seeds(config, scenario)))
+        )
+    }
+    unknown = [c["id"] for c in settings["contexts"] if c["id"] not in ids]
+    if unknown:
+        raise ValueError(
+            "fixed_context names prompts the workload does not contain: "
+            + ", ".join(sorted(unknown))
+        )
 
 
 def _workload_gaps(record: RunRecord, trials: Mapping[str, Any]) -> list[str]:
@@ -401,6 +445,7 @@ def evidence_gaps(
     concurrency: Mapping[str, int] | None = None,
     stream: Mapping[str, Any] | None = None,
     arrivals: Mapping[str, Any] | None = None,
+    fixed_context: Mapping[str, Any] | None = None,
 ) -> tuple[str, ...]:
     gaps = [
         *identity_gaps(record.observed),
@@ -423,6 +468,16 @@ def evidence_gaps(
             capture.get(arrival.EVIDENCE_KEY),
             arrivals,
             observed if isinstance(observed, Sequence) else (),
+        )
+    if fixed_context is not None:
+        capture = _section(
+            _section(record.evidence, "measurements"), TokenTrajectoryProtocol.name
+        )
+        scored = record.observed.get("fixed_context_invocations", ())
+        gaps += fixed.gaps(
+            capture.get(fixed.EVIDENCE_KEY),
+            fixed_context,
+            scored if isinstance(scored, Sequence) else (),
         )
     return tuple(dict.fromkeys(gaps))
 
@@ -490,6 +545,9 @@ def build_route(recipe: StudyRecipe) -> VerificationRoute:
         registered[reliability.NAME] = reliability.EndpointReliabilityAnalysis(
             reliability_settings
         )
+    fixed_settings = fixed.fixed_context_settings(config)
+    if fixed_settings is not None:
+        registered[fixed.NAME] = fixed.FixedContextDivergenceAnalysis(fixed_settings)
     return VerificationRoute(
         scope=ENDPOINT_SCOPE,
         adapters={RUNTIME_NAME: EndpointAdapter()},
@@ -506,6 +564,7 @@ def build_route(recipe: StudyRecipe) -> VerificationRoute:
             concurrency=concurrency,
             stream=stream_settings,
             arrivals=arrival_settings,
+            fixed_context=fixed_settings,
         ),
         observed_facts=observed_facts,
         change={

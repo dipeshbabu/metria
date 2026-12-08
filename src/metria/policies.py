@@ -145,6 +145,28 @@ def _impact_target(
     )
 
 
+def _fixed_context_targets() -> dict[str, _Target]:
+    """STAGED: fixed-context top-k KL targets, labeled in every report row."""
+    from .measurements import fixed_context_kld as fixed
+
+    return {
+        "fixed_context." + name: _Target(
+            name="fixed_context." + name,
+            kind="number",
+            unit=definition.unit,
+            metric=definition,
+            aggregation="derived",
+            version=fixed.VERSION,
+            analysis=fixed.NAME,
+            analysis_version=fixed.VERSION,
+            evidence_schema=fixed.COMPARISON_SCHEMA,
+            domain_max=1.0 if definition.unit == "fraction" else None,
+            qualification=fixed.QUALIFICATION,
+        )
+        for name, definition in fixed.DEFINITIONS.items()
+    }
+
+
 _TARGETS = MappingProxyType(
     {
         **_TARGETS,
@@ -375,6 +397,7 @@ _TARGETS = MappingProxyType(
     {
         **_TARGETS,
         **_serving_targets(),
+        **_fixed_context_targets(),
         **_divergence_targets(),
         **_invariance_targets(),
         **_streaming_targets(),

@@ -257,6 +257,22 @@ def _other_entries(vllm: dict[str, tuple[str, ...]]) -> tuple[Entry, ...]:
             notes="Top-k approximation; not a policy-grade fidelity score yet.",
         ),
         Entry(
+            "feature:fixed_context_kld",
+            "feature",
+            "Fixed-context KL divergence",
+            "staged",
+            "vLLM server",
+            ("metria.fixed_context_kld 0.1.0",),
+            ("NVIDIA GPU",),
+            ("prompt logprobs",),
+            "endpoint-verification.md",
+            (_q("fixed-context-kld-l4"),),
+            notes=(
+                "Top-k approximation on frozen contexts; one model family on one "
+                "L4. Ranks changes; no calibrated threshold."
+            ),
+        ),
+        Entry(
             "feature:paired_task_checks",
             "feature",
             "Paired task-check comparisons",
@@ -271,6 +287,11 @@ def _other_entries(vllm: dict[str, tuple[str, ...]]) -> tuple[Entry, ...]:
             ("method version changes",),
             "Qualified by simulation, not native runs.",
         ),
+    )
+
+
+def _endpoint_feature_entries() -> tuple[Entry, ...]:
+    return (
         Entry(
             "feature:streaming_latency",
             "feature",
@@ -453,6 +474,7 @@ def entries() -> tuple[Entry, ...]:
         *_llamacpp_entries(llama),
         *_vllm_entries(vllm),
         *_other_entries(vllm),
+        *_endpoint_feature_entries(),
         *_formal_entries(),
         *_candidate_entries(),
     )

@@ -35,6 +35,7 @@ LOGS = (
     "concurrent_invocations",
     "scheduled_invocations",
     "streaming_invocations",
+    "fixed_context_invocations",
 )
 DEFINITIONS = MappingProxyType(
     {

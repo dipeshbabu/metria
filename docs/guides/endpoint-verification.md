@@ -265,6 +265,51 @@ sequence keeps every output and task outcome but has 2.1× the P95 latency
 under a Poisson schedule. A P99 policy on 60 streamed requests gives
 `INSUFFICIENT_EVIDENCE`.
 
+## Fixed-context divergence (staged)
+
+`--staged-kld` scores decode steps only while the two runs' sampled tokens
+agree. After an early divergence the rest of a continuation goes unscored.
+Fixed contexts freeze the conditioning tokens instead, so both deployments
+are scored on identical contexts at every position:
+
+```bash
+metria verify change.json --output first            # any verdict
+metria recipe add-fixed-context change.json --from first   --output change-fixed.json --top-k 20 --k-values 1,5,10,20
+metria verify change-fixed.json --output fixed
+```
+
+`add-fixed-context` re-validates the bundle and requires its recipe digest to
+match `change.json`, so the contexts come from the same workload, tokenizer,
+chat template and deployments. It takes the reference run's first measured
+output for each prompt (prompts with no output are skipped and listed) and
+writes a new recipe. Nothing is contacted.
+
+Each run then sends every `prompt + continuation` as token IDs with vLLM's
+`prompt_logprobs` and keeps the top-k distribution at each continuation
+position. The `metria.fixed_context_kld` analysis compares them:
+
+| Target (`0.1.0`, staged) | Meaning |
+|---|---|
+| `fixed_context.mean_kl` | Mean top-k KL(reference ‖ candidate) in nats, at `top_k` |
+| `fixed_context.max_kl` | Largest per-position value |
+| `fixed_context.top1_agreement` | Positions where both servers rank the same token first |
+
+The comparison evidence reports every requested k, the scored positions and a
+per-context mean. Coverage is always all positions: a missing position, a
+missing conditioning token, a context conditioned on different tokens, a
+different top-k or method version makes the analysis fail, and a policy on it
+returns `INSUFFICIENT_EVIDENCE`.
+
+**Limits.** The estimate uses the union of both servers' top-k tokens plus
+one omitted-mass bucket, so it depends on k. It ranks changes but is not a
+calibrated distance, and no universal threshold follows from it. vLLM returns
+raw model log probabilities by default. A server started with
+`--logprobs-mode processed_logprobs` would report processed ones, which
+Metria cannot detect from the response. Only the `vllm` flavor is supported.
+The [retained L4 experiment](../../artifacts/qualification/fixed-context-kld-l4/README.md)
+shows exactly zero for identical servers, and full coverage where sampled
+prefixes cover 6 of 80 positions.
+
 ## Request reliability (staged)
 
 Every endpoint request keeps its HTTP attempts. Preparing with
@@ -275,7 +320,8 @@ analysis, which compares the two runs on:
 - **failed attempts:** grouped as transport or timeout (status 0), rate
   limited (429), server error (5xx) and other client errors (4xx).
 
-The counts cover sequential, concurrent, scheduled and streamed requests.
+The counts cover sequential, concurrent, scheduled, streamed and fixed-context
+requests.
 
 Rates are withheld when either run has fewer than `N` requests, so policies
 on them fail closed. The targets are:

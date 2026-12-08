@@ -225,6 +225,36 @@ def _top_logprobs(
     return tuple(result)
 
 
+def _prompt_distribution(row: Any, top_k: int) -> dict[int, float]:
+    """One ``prompt_logprobs`` position: token ID -> finite log probability."""
+
+    if not isinstance(row, Mapping) or not row:
+        raise RuntimeError("endpoint prompt log-probability position is malformed")
+    result: dict[int, float] = {}
+    for key, entry in row.items():
+        value = entry.get("logprob") if isinstance(entry, Mapping) else entry
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value > 0
+        ):
+            raise RuntimeError(
+                "endpoint prompt log probabilities must be finite and <= 0"
+            )
+        text = key.removeprefix("token_id:") if isinstance(key, str) else ""
+        if not text.isdigit():
+            raise RuntimeError(
+                "endpoint prompt log probabilities are not keyed by token ID"
+            )
+        result[int(text)] = float(value)
+    if len(result) < top_k:
+        raise RuntimeError(
+            "endpoint returned fewer than the requested top-k prompt log probabilities"
+        )
+    return result
+
+
 def _choice(payload: Any) -> Mapping[str, Any]:
     choices = payload.get("choices") if isinstance(payload, Mapping) else None
     if (
@@ -266,6 +296,7 @@ class EndpointSession:
     concurrent_invocations: list[dict[str, Any]] = field(default_factory=list)
     streaming_invocations: list[dict[str, Any]] = field(default_factory=list)
     scheduled_invocations: list[dict[str, Any]] = field(default_factory=list)
+    fixed_context_invocations: list[dict[str, Any]] = field(default_factory=list)
     chat: Any = None
     collector: CollectorSession | None = None
 
@@ -437,6 +468,55 @@ class EndpointSession:
         self.streaming_invocations.append(summary)
         return summary, result.token_ids
 
+    def score_context(
+        self, request: InferenceRequest, continuation: Sequence[int], top_k: int
+    ) -> tuple[list[int], list[dict[int, float]]]:
+        """Top-k prompt log probabilities at each continuation position.
+
+        Sends ``prompt + continuation`` token IDs with ``prompt_logprobs``;
+        position ``i`` of the reply is the distribution that predicted token
+        ``i`` from the tokens before it, so both runs condition on identical
+        contexts. Each scored position must include its conditioning token.
+        """
+
+        if self.tokenize is None:
+            raise RuntimeError("fixed-context scoring needs a token-ID flavor")
+        _, prompt_ids, _ = self._prompt_ids(request.prompt)
+        context = [*prompt_ids, *continuation]
+        body = {
+            "model": self.resolved["model"]["id"],
+            "prompt": context,
+            "max_tokens": 1,
+            "temperature": 0.0,
+            "prompt_logprobs": top_k,
+            "stream": False,
+        }
+        first_attempt = len(self.connection.attempts)
+        payload, seconds = self.connection.request("POST", "/v1/completions", body)
+        rows = _choice(payload).get("prompt_logprobs")
+        if not isinstance(rows, list) or len(rows) != len(context):
+            raise RuntimeError(
+                "endpoint did not return prompt log probabilities for every position"
+            )
+        distributions = []
+        for position in range(len(prompt_ids), len(context)):
+            dist = _prompt_distribution(rows[position], top_k)
+            if context[position] not in dist:
+                raise RuntimeError(
+                    f"prompt log probabilities at position {position} omit the "
+                    "conditioning token"
+                )
+            distributions.append(dist)
+        self.fixed_context_invocations.append(
+            {
+                "seconds": seconds,
+                "prompt_tokens": len(prompt_ids),
+                "context_tokens": len(context),
+                "attempts": [dict(a) for a in self.connection.attempts[first_attempt:]],
+            }
+        )
+        return prompt_ids, distributions
+
     def reset(self, scope: str = "measurement") -> None:
         if scope != "measurement":
             raise RuntimeError(f"an endpoint session cannot reset {scope!r}")
@@ -590,4 +670,13 @@ class EndpointAdapter:
                 dict(row) for row in session.scheduled_invocations
             ],
             **collector,
+            **(
+                {
+                    "fixed_context_invocations": [
+                        dict(row) for row in session.fixed_context_invocations
+                    ]
+                }
+                if session.fixed_context_invocations
+                else {}
+            ),
         }
