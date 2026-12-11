@@ -206,6 +206,9 @@ def _add_preparation_parser(subparsers: Any) -> None:
 
     add_serving_parser(subparsers)
     add_endpoint_parser(subparsers)
+    from .fixed_context_recipe import add_fixed_context_parser
+
+    add_fixed_context_parser(subparsers)
     from .traffic_import import add_traffic_parser
 
     add_traffic_parser(subparsers)
@@ -348,6 +351,10 @@ def _prepare_recipe_command(args: Any, out: TextIO) -> int:
         from .preparation_endpoint import prepare_endpoint_command
 
         return prepare_endpoint_command(args, out)
+    if args.recipe_command == "add-fixed-context":
+        from .fixed_context_recipe import add_fixed_context_command
+
+        return add_fixed_context_command(args, out)
     if args.recipe_command == "prepare-vllm-serving":
         from .preparation_serving import prepare_serving_command
 
@@ -696,6 +703,7 @@ def _main(argv: Sequence[str], out: TextIO, err: TextIO) -> int:
             "prepare-vllm-upgrade",
             "prepare-vllm-serving",
             "prepare-endpoint",
+            "add-fixed-context",
             "import-traffic",
         }:
             return _prepare_recipe_command(args, out)
